@@ -704,6 +704,13 @@
           <div class="col-12 col-lg-4">
             <div class="app-subcard h-100 p-3 d-flex flex-column justify-content-between gap-3">
               <div class="d-flex flex-column gap-3">
+                <div class="d-flex align-items-center justify-content-between gap-2 pb-2 border-bottom" style="border-color: var(--app-border) !important;">
+                  <span class="fs-xs fw-semibold">Adjustments</span>
+                  <button id="resetDefaultsBtn" type="button" class="btn btn-sm btn-app-outline py-1 px-2 fs-xs">
+                    Reset Defaults
+                  </button>
+                </div>
+
                 <div>
                   <div class="d-flex align-items-center justify-content-between mb-1">
                     <label for="targetHeight" class="fs-xs fw-semibold">Target Height (inches)</label>
@@ -883,7 +890,7 @@
       'targetHeight', 'computedWidthLabel', 'thresholdSlider', 'thresholdVal', 'blurSlider',
       'blurVal', 'smoothnessSlider', 'smoothnessVal', 'cornerAngleSlider', 'cornerAngleVal',
       'edgeTrimSlider', 'edgeTrimVal', 'despeckleSlider', 'despeckleVal', 'fillHolesCheck',
-      'invertCheck', 'downloadSvgBtn', 'shareSvgBtn', 'downloadAllBtn', 'shareAllBtn', 'statCroppedPx',
+      'invertCheck', 'resetDefaultsBtn', 'downloadSvgBtn', 'shareSvgBtn', 'downloadAllBtn', 'shareAllBtn', 'statCroppedPx',
       'statInches', 'statPaths', 'statNodes', 'exportDimsBadge'
     ].map(id => [id, document.getElementById(id)]));
 
@@ -2033,6 +2040,18 @@
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
+
+    el.resetDefaultsBtn.addEventListener('click', () => {
+      const item = getActiveItem();
+      const defaults = { ...DEFAULT_SETTINGS };
+      applySettingsToUI(defaults);
+      if (item) {
+        item.settings = defaults;
+        warpAndTrace(item, true);
+        schedulePersistSession();
+      }
+      showToast('Reset adjustment sliders to defaults.', 'info');
+    });
 
     el.downloadSvgBtn.addEventListener('click', () => {
       const item = getActiveItem();
