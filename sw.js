@@ -1,4 +1,4 @@
-const VERSION = 'v3'
+const VERSION = 'v4'
 const CACHE_NAME = `paper-svg-exporter-${VERSION}`;
 
 const APP_SHELL = [
