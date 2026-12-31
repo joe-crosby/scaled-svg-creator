@@ -1,80 +1,472 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en" data-bs-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Paper Crop &amp; Silhouette SVG Exporter</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: { sans: ['Inter', 'sans-serif'] },
-        }
-      }
-    };
-  </script>
   <style>
-    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    :root {
+      --app-bg: #f8fafc;
+      --app-surface: #ffffff;
+      --app-surface-alt: #f8fafc;
+      --app-surface-header: rgba(255, 255, 255, 0.92);
+      --app-border: #e2e8f0;
+      --app-border-strong: #cbd5e1;
+      --app-text: #0f172a;
+      --app-text-muted: #64748b;
+      --app-sky: #0284c7;
+      --app-sky-hover: #0369a1;
+      --app-emerald: #059669;
+      --app-emerald-hover: #047857;
+      --app-badge-emerald-bg: #ecfdf5;
+      --app-badge-emerald-text: #047857;
+      --app-badge-emerald-border: #a7f3d0;
+      --app-checker-color: #e2e8f0;
+    }
+
+    [data-bs-theme="dark"] {
+      --app-bg: #020617;
+      --app-surface: #0f172a;
+      --app-surface-alt: rgba(2, 6, 23, 0.65);
+      --app-surface-header: rgba(15, 23, 42, 0.92);
+      --app-border: #1e293b;
+      --app-border-strong: #334155;
+      --app-text: #f1f5f9;
+      --app-text-muted: #94a3b8;
+      --app-badge-emerald-bg: rgba(6, 78, 59, 0.45);
+      --app-badge-emerald-text: #6ee7b7;
+      --app-badge-emerald-border: #065f46;
+      --app-checker-color: #1e293b;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--app-bg);
+      color: var(--app-text);
+      min-height: 100vh;
+    }
+
     canvas { touch-action: none; }
+    summary::-webkit-details-marker { display: none; }
+    summary { list-style: none; }
+
+    .app-header {
+      background-color: var(--app-surface-header);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--app-border);
+      z-index: 1030;
+    }
+
+    .app-card {
+      background-color: var(--app-surface);
+      border: 1px solid var(--app-border);
+      border-radius: 1rem;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+      overflow: hidden;
+    }
+
+    .app-card-header {
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid var(--app-border);
+    }
+
+    .app-subcard {
+      background-color: var(--app-surface-alt);
+      border: 1px solid var(--app-border);
+      border-radius: 0.75rem;
+    }
+
+    .app-logo-badge {
+      width: 2.25rem;
+      height: 2.25rem;
+      border-radius: 0.5rem;
+      background-color: var(--app-sky);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .step-badge {
+      width: 1.75rem;
+      height: 1.75rem;
+      border-radius: 9999px;
+      background-color: var(--app-sky);
+      color: #fff;
+      font-size: 0.75rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .local-badge {
+      background-color: var(--app-badge-emerald-bg);
+      color: var(--app-badge-emerald-text);
+      border: 1px solid var(--app-badge-emerald-border);
+      font-size: 0.75rem;
+      font-weight: 500;
+    }
+
+    .local-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      background-color: #10b981;
+      display: inline-block;
+    }
+
+    .btn {
+      border-radius: 0.5rem;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+    }
+    .btn-sm {
+      padding: 0.4375rem 0.875rem;
+      font-size: 0.75rem;
+      line-height: 1.25;
+      min-height: 2.125rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.375rem;
+    }
+
+    .btn-sky {
+      background-color: var(--app-sky);
+      border: 1px solid var(--app-sky);
+      color: #fff;
+    }
+    .btn-sky:hover:not(:disabled) {
+      background-color: var(--app-sky-hover);
+      border-color: var(--app-sky-hover);
+      color: #fff;
+    }
+
+    .btn-emerald {
+      background-color: var(--app-emerald);
+      border: 1px solid var(--app-emerald);
+      color: #fff;
+    }
+    .btn-emerald:hover:not(:disabled) {
+      background-color: var(--app-emerald-hover);
+      border-color: var(--app-emerald-hover);
+      color: #fff;
+    }
+
+    .btn-app-outline {
+      background-color: var(--app-surface);
+      border: 1px solid var(--app-border-strong);
+      color: var(--app-text);
+    }
+    [data-bs-theme="dark"] .btn-app-outline {
+      background-color: #1e293b;
+      border-color: #334155;
+      color: #e2e8f0;
+    }
+    .btn-app-outline:hover:not(:disabled) {
+      background-color: #f1f5f9;
+      border-color: #94a3b8;
+      color: var(--app-text);
+    }
+    [data-bs-theme="dark"] .btn-app-outline:hover:not(:disabled) {
+      background-color: #334155;
+      border-color: #475569;
+      color: #f8fafc;
+    }
+
+    .btn-outline-sky {
+      background-color: var(--app-surface);
+      border: 1px solid #7dd3fc;
+      color: #0369a1;
+    }
+    [data-bs-theme="dark"] .btn-outline-sky {
+      background-color: #1e293b;
+      border-color: #0369a1;
+      color: #7dd3fc;
+    }
+    .btn-outline-sky:hover:not(:disabled) {
+      background-color: #f0f9ff;
+      border-color: #38bdf8;
+      color: #0284c7;
+    }
+    [data-bs-theme="dark"] .btn-outline-sky:hover:not(:disabled) {
+      background-color: #334155;
+      border-color: #0ea5e9;
+      color: #bae6fd;
+    }
+
+    .btn-rose-soft {
+      background-color: rgba(244, 63, 94, 0.08);
+      border: 1px solid rgba(244, 63, 94, 0.35);
+      color: #be123c;
+    }
+    [data-bs-theme="dark"] .btn-rose-soft {
+      background-color: rgba(76, 5, 25, 0.35);
+      border-color: rgba(136, 19, 55, 0.7);
+      color: #fda4af;
+    }
+    .btn-rose-soft:hover:not(:disabled) {
+      background-color: rgba(244, 63, 94, 0.16);
+      border-color: rgba(244, 63, 94, 0.55);
+      color: #be123c;
+    }
+    [data-bs-theme="dark"] .btn-rose-soft:hover:not(:disabled) {
+      background-color: rgba(136, 19, 55, 0.55);
+      border-color: #e11d48;
+      color: #ffe4e6;
+    }
+
+    .btn:disabled,
+    .btn.disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    /* Keep button backgrounds visible even when disabled (Bootstrap 5 clears background-color via --bs-btn-disabled-bg) */
+    .btn-sky:disabled,
+    .btn-sky.disabled {
+      background-color: var(--app-sky);
+      border-color: var(--app-sky);
+      color: #fff;
+    }
+    .btn-emerald:disabled,
+    .btn-emerald.disabled {
+      background-color: var(--app-emerald);
+      border-color: var(--app-emerald);
+      color: #fff;
+    }
+    .btn-app-outline:disabled,
+    .btn-app-outline.disabled {
+      background-color: var(--app-surface);
+      border-color: var(--app-border-strong);
+      color: var(--app-text);
+    }
+    [data-bs-theme="dark"] .btn-app-outline:disabled,
+    [data-bs-theme="dark"] .btn-app-outline.disabled {
+      background-color: #1e293b;
+      border-color: #334155;
+      color: #e2e8f0;
+    }
+    .btn-outline-sky:disabled,
+    .btn-outline-sky.disabled {
+      background-color: var(--app-surface);
+      border-color: #7dd3fc;
+      color: #0369a1;
+    }
+    [data-bs-theme="dark"] .btn-outline-sky:disabled,
+    [data-bs-theme="dark"] .btn-outline-sky.disabled {
+      background-color: #1e293b;
+      border-color: #0369a1;
+      color: #7dd3fc;
+    }
+    .btn-rose-soft:disabled,
+    .btn-rose-soft.disabled {
+      background-color: rgba(244, 63, 94, 0.08);
+      border-color: rgba(244, 63, 94, 0.35);
+      color: #be123c;
+    }
+    [data-bs-theme="dark"] .btn-rose-soft:disabled,
+    [data-bs-theme="dark"] .btn-rose-soft.disabled {
+      background-color: rgba(76, 5, 25, 0.35);
+      border-color: rgba(136, 19, 55, 0.7);
+      color: #fda4af;
+    }
+
     .checker-bg {
       background-image:
-        linear-gradient(45deg, #e2e8f0 25%, transparent 25%),
-        linear-gradient(-45deg, #e2e8f0 25%, transparent 25%),
-        linear-gradient(45deg, transparent 75%, #e2e8f0 75%),
-        linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
+        linear-gradient(45deg, var(--app-checker-color) 25%, transparent 25%),
+        linear-gradient(-45deg, var(--app-checker-color) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, var(--app-checker-color) 75%),
+        linear-gradient(-45deg, transparent 75%, var(--app-checker-color) 75%);
       background-size: 16px 16px;
       background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
     }
-    .dark .checker-bg {
-      background-image:
-        linear-gradient(45deg, #1e293b 25%, transparent 25%),
-        linear-gradient(-45deg, #1e293b 25%, transparent 25%),
-        linear-gradient(45deg, transparent 75%, #1e293b 75%),
-        linear-gradient(-45deg, transparent 75%, #1e293b 75%);
+
+    .dropzone {
+      border: 2px dashed var(--app-border-strong);
+      border-radius: 0.75rem;
+      padding: 2.5rem 1.5rem;
+      text-align: center;
+      cursor: pointer;
+      user-select: none;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
     }
-    input[type="range"] { accent-color: #0284c7; }
-    summary::-webkit-details-marker { display: none; }
+    .dropzone:hover,
+    .dropzone.drop-active {
+      border-color: #0ea5e9;
+      background-color: rgba(14, 165, 233, 0.08);
+    }
+
+    .crop-container {
+      background-color: var(--app-bg);
+      border: 1px solid var(--app-border);
+      border-radius: 0.75rem;
+    }
+
+    .crop-drop-overlay {
+      position: absolute;
+      inset: 0;
+      border-radius: 0.75rem;
+      border: 2px dashed #0ea5e9;
+      background-color: rgba(14, 165, 233, 0.12);
+      backdrop-filter: blur(2px);
+      pointer-events: none;
+    }
+
     .queue-scroll::-webkit-scrollbar { height: 6px; }
     .queue-scroll::-webkit-scrollbar-track { background: transparent; }
     .queue-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 9999px; }
     .queue-scroll::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.7); }
+
+    .queue-card {
+      width: 6rem;
+      flex-shrink: 0;
+      border-radius: 0.5rem;
+      border: 1px solid var(--app-border);
+      background-color: var(--app-surface);
+      padding: 0.375rem;
+      cursor: pointer;
+      user-select: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .queue-card:hover {
+      border-color: #38bdf8;
+    }
+    .queue-card.active {
+      border-color: #0ea5e9;
+      box-shadow: 0 0 0 2px rgba(14, 165, 233, 0.5);
+    }
+    .queue-thumb-wrap {
+      width: 100%;
+      height: 3.5rem;
+      border-radius: 0.375rem;
+      overflow: hidden;
+      background-color: var(--app-bg);
+    }
+    .queue-remove-btn {
+      position: absolute;
+      top: -0.375rem;
+      right: -0.375rem;
+      width: 1.25rem;
+      height: 1.25rem;
+      border-radius: 9999px;
+      border: 0;
+      background-color: #334155;
+      color: #fff;
+      font-size: 0.75rem;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    }
+    .queue-remove-btn:hover {
+      background-color: #e11d48;
+    }
+
+    input[type="range"] { accent-color: #0284c7; }
+
+    .step2-summary {
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+    .step2-summary:hover {
+      background-color: rgba(148, 163, 184, 0.08);
+    }
+
+    .camera-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1060;
+      background-color: rgba(2, 6, 23, 0.92);
+      padding: 0.75rem;
+    }
+    .camera-dialog {
+      max-width: 56rem;
+      height: 100%;
+      background-color: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 1rem;
+      color: #f8fafc;
+      overflow: hidden;
+    }
+    .camera-thumb {
+      width: 6rem;
+      flex-shrink: 0;
+      overflow: hidden;
+      border-radius: 0.5rem;
+      border: 1px solid #334155;
+      background-color: #1e293b;
+    }
+    .camera-thumb.retaking {
+      border-color: #fbbf24;
+      box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.4);
+    }
+
+    .toast-stack {
+      position: fixed;
+      top: 5rem;
+      right: 1rem;
+      z-index: 1080;
+      max-width: 24rem;
+      width: calc(100% - 2rem);
+      pointer-events: none;
+    }
+    .toast-pill {
+      pointer-events: auto;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: #fff;
+      padding: 0.75rem 1rem;
+      border-radius: 0.75rem;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+    }
+
+    .fs-xs { font-size: 0.75rem; }
+    .fs-2xs { font-size: 0.6875rem; }
+    .icon-sun { display: none; }
+    .icon-moon { display: block; }
+    [data-bs-theme="dark"] .icon-sun { display: block; }
+    [data-bs-theme="dark"] .icon-moon { display: none; }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col">
+<body class="d-flex flex-column">
 
   <!-- Header -->
-  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-      <div class="flex items-center gap-3 min-w-0">
-        <div class="w-9 h-9 rounded-lg bg-sky-600 text-white flex items-center justify-center shrink-0 shadow-sm">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+  <header class="app-header sticky-top">
+    <div class="container-xl px-3 px-sm-4 d-flex align-items-center justify-content-between gap-3" style="height: 4rem;">
+      <div class="d-flex align-items-center gap-3 min-w-0">
+        <div class="app-logo-badge shadow-sm">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 7V5a1 1 0 011-1h2M17 4h2a1 1 0 011 1v2M20 17v2a1 1 0 01-1 1h-2M7 20H5a1 1 0 01-1-1v-2" />
             <rect x="7" y="7" width="10" height="10" rx="1.5" />
           </svg>
         </div>
         <div class="min-w-0">
-          <h1 class="text-sm sm:text-base font-semibold tracking-tight truncate">Paper Crop &amp; Silhouette SVG Exporter</h1>
-          <p class="text-xs text-slate-500 dark:text-slate-400 truncate">100% client-side • Zero installs • 96 DPI unitless SVG</p>
+          <h1 class="fs-6 fw-semibold mb-0 text-truncate">Paper Crop &amp; Silhouette SVG Exporter</h1>
+          <p class="fs-xs mb-0 text-truncate" style="color: var(--app-text-muted);">100% client-side &bull; Zero installs &bull; 96 DPI unitless SVG</p>
         </div>
       </div>
 
-      <div class="flex items-center gap-2">
-        <span class="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+      <div class="d-flex align-items-center gap-2 flex-shrink-0">
+        <span class="d-none d-sm-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill local-badge">
+          <span class="local-dot"></span>
           Local &amp; Private
         </span>
-        <button id="themeToggle" type="button" aria-label="Toggle dark mode"
-          class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
-          <svg id="themeIconSun" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <button id="themeToggle" type="button" aria-label="Toggle dark mode" class="btn btn-sm btn-app-outline p-2" style="width: 2.125rem; height: 2.125rem;">
+          <svg class="icon-sun" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <circle cx="12" cy="12" r="4"></circle>
             <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"></path>
           </svg>
-          <svg id="themeIconMoon" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <svg class="icon-moon" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"></path>
           </svg>
         </button>
@@ -82,322 +474,319 @@
     </div>
   </header>
 
-  <div id="toastContainer" class="fixed top-20 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
-
-
+  <div id="toastContainer" class="toast-stack d-flex flex-column gap-2"></div>
 
   <!-- Continuous multi-photo camera session -->
-  <div id="cameraModal" class="hidden fixed inset-0 z-[60] bg-slate-950/90 p-3 sm:p-6">
-    <div class="mx-auto flex h-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 text-white shadow-2xl">
-      <div class="flex items-center justify-between gap-3 border-b border-slate-700 px-4 py-3">
+  <div id="cameraModal" class="camera-backdrop d-none p-sm-4">
+    <div class="camera-dialog mx-auto d-flex flex-column shadow-lg">
+      <div class="d-flex align-items-center justify-content-between gap-3 px-3 py-2 border-bottom border-secondary-subtle">
         <div>
-          <h2 class="text-sm font-semibold">Take Photos</h2>
-          <p id="cameraStatus" class="text-xs text-slate-400">Captures stay here until you add them.</p>
+          <h2 class="fs-6 fw-semibold mb-0">Take Photos</h2>
+          <p id="cameraStatus" class="fs-xs text-secondary mb-0">Captures stay here until you add them.</p>
         </div>
-        <button id="cameraCloseBtn" type="button" class="rounded-lg px-3 py-2 text-xs text-slate-300 hover:bg-slate-800">Close</button>
+        <button id="cameraCloseBtn" type="button" class="btn btn-sm btn-outline-light">Close</button>
       </div>
-      <div class="relative flex min-h-0 flex-1 items-center justify-center bg-black">
-        <video id="cameraVideo" class="max-h-full w-full object-contain" autoplay playsinline muted></video>
-        <div id="cameraUnavailable" class="hidden px-6 text-center text-sm text-slate-300">
+      <div class="position-relative d-flex flex-grow-1 align-items-center justify-content-center bg-black overflow-hidden" style="min-height: 0;">
+        <video id="cameraVideo" class="w-100 h-100" style="object-fit: contain;" autoplay playsinline muted></video>
+        <div id="cameraUnavailable" class="d-none px-4 text-center small text-light">
           Camera access is unavailable. Allow camera permission and use HTTPS (or localhost), then try again.
         </div>
       </div>
-      <div class="border-t border-slate-700 p-3 sm:p-4">
-        <div class="mb-3 flex items-center justify-between gap-2">
-          <p class="text-xs font-medium text-slate-300">Captured photos <span id="cameraCount">0</span></p>
-          <p id="cameraRetakeHint" class="text-[11px] text-amber-300"></p>
+      <div class="border-top border-secondary-subtle p-3">
+        <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+          <p class="fs-xs fw-medium text-light mb-0">Captured photos <span id="cameraCount">0</span></p>
+          <p id="cameraRetakeHint" class="fs-2xs text-warning mb-0"></p>
         </div>
-        <div id="cameraThumbs" class="mb-3 flex min-h-0 gap-2 overflow-x-auto pb-2"></div>
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <button id="cameraCancelRetakeBtn" type="button" class="hidden rounded-lg border border-amber-500/60 px-3 py-2 text-xs text-amber-200">Cancel retake</button>
-          <div class="ml-auto flex flex-wrap items-center gap-2">
-            <button id="cameraCaptureBtn" type="button" class="rounded-xl bg-sky-600 px-5 py-3 text-sm font-semibold hover:bg-sky-500 disabled:opacity-40">Capture</button>
-            <button id="cameraAddBtn" type="button" disabled class="rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold hover:bg-emerald-500 disabled:opacity-40">Add Photos (0)</button>
+        <div id="cameraThumbs" class="d-flex gap-2 overflow-x-auto pb-2 mb-2 queue-scroll"></div>
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+          <button id="cameraCancelRetakeBtn" type="button" class="d-none btn btn-sm btn-outline-warning">Cancel retake</button>
+          <div class="ms-auto d-flex flex-wrap align-items-center gap-2">
+            <button id="cameraCaptureBtn" type="button" class="btn btn-sky fw-semibold px-4 py-2">Capture</button>
+            <button id="cameraAddBtn" type="button" disabled class="btn btn-emerald fw-semibold px-3 py-2">Add Photos (0)</button>
           </div>
         </div>
       </div>
     </div>
   </div>
 
-
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-4">
+  <main class="container-xl flex-grow-1 px-3 px-sm-4 py-3 d-flex flex-column gap-3">
 
     <!-- Step 1 -->
-    <section id="step1Section" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden transition-colors">
-      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <span class="w-7 h-7 rounded-full bg-sky-600 text-white text-xs font-bold flex items-center justify-center">1</span>
+    <section id="step1Section" class="app-card">
+      <div class="app-card-header d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div class="d-flex align-items-center gap-3">
+          <span class="step-badge">1</span>
           <div>
-            <h2 class="text-sm sm:text-base font-semibold">Upload &amp; Crop Paper</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Import one or more JPG, PNG, or WebP photos. Drag the 4 corner handles onto the paper edges.</p>
+            <h2 class="fs-6 fw-semibold mb-0">Upload &amp; Crop Paper</h2>
+            <p class="fs-xs mb-0" style="color: var(--app-text-muted);">Import one or more JPG, PNG, or WebP photos. Drag the 4 corner handles onto the paper edges.</p>
           </div>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <label for="fileInput" class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <label for="fileInput" class="btn btn-sm btn-app-outline d-inline-flex align-items-center gap-1 fs-xs fw-medium mb-0" style="cursor: pointer;">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0-12l-4 4m4-4l4 4" />
             </svg>
             Add Photos
           </label>
-          <input id="fileInput" type="file" multiple accept="image/jpeg,image/png,image/webp" class="hidden" />
-          <button id="takePhotoBtn" type="button"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <input id="fileInput" type="file" multiple accept="image/jpeg,image/png,image/webp" class="d-none" />
+          <button id="takePhotoBtn" type="button" class="btn btn-sm btn-app-outline d-inline-flex align-items-center gap-1 fs-xs fw-medium">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h3l1.5-2h7L17 7h3a1 1 0 011 1v11a1 1 0 01-1 1H4a1 1 0 01-1-1V8a1 1 0 011-1z"/>
               <circle cx="12" cy="13" r="3.5"/>
             </svg>
             Take Photos
           </button>
-          <input id="cameraInput" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" class="hidden" />
-          <button id="autoDetectBtn" type="button" disabled
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-sky-600 text-white hover:bg-sky-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
-            Auto-Detect Paper
-          </button>
-          <button id="resetCornersBtn" type="button" disabled
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
-            Reset Corners
-          </button>
-          <button id="removeCurrentBtn" type="button" disabled
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
-            Remove Current
-          </button>
-          <button id="clearAllBtn" type="button" disabled
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-rose-200 dark:border-rose-900/60 text-rose-700 dark:text-rose-300 bg-rose-50/60 dark:bg-rose-950/30 hover:bg-rose-100 dark:hover:bg-rose-950/60 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
-            Clear All
-          </button>
+          <input id="cameraInput" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" class="d-none" />
+          <button id="autoDetectBtn" type="button" disabled class="btn btn-sm btn-sky fs-xs fw-medium">Auto-Detect Paper</button>
+          <button id="resetCornersBtn" type="button" disabled class="btn btn-sm btn-app-outline fs-xs fw-medium">Reset Corners</button>
+          <button id="removeCurrentBtn" type="button" disabled class="btn btn-sm btn-app-outline fs-xs fw-medium">Remove Current</button>
+          <button id="clearAllBtn" type="button" disabled class="btn btn-sm btn-rose-soft fs-xs fw-medium">Clear All</button>
         </div>
       </div>
 
-      <div class="p-4 sm:p-5">
-        <div id="dropzone"
-          class="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-xl p-10 sm:p-14 text-center cursor-pointer hover:border-sky-500 hover:bg-sky-50/50 dark:hover:bg-sky-950/20 transition-colors select-none">
-          <div class="mx-auto w-12 h-12 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 dark:text-slate-400 mb-3 pointer-events-none">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+      <div class="p-3 p-sm-4">
+        <div id="dropzone" class="dropzone">
+          <div class="mx-auto mb-3 d-flex align-items-center justify-content-center rounded-3"
+               style="width: 3rem; height: 3rem; background-color: var(--app-bg); color: var(--app-text-muted); pointer-events: none;">
+            <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
             </svg>
           </div>
-          <p class="text-sm font-medium text-slate-800 dark:text-slate-200 pointer-events-none">Drag &amp; drop raster photos here, or click to browse</p>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 pointer-events-none">Accepts multiple JPG, PNG, WebP files (SVG files are rejected)</p>
+          <p class="small fw-medium mb-1" style="pointer-events: none;">Drag &amp; drop raster photos here, or click to browse</p>
+          <p class="fs-xs mb-0" style="color: var(--app-text-muted); pointer-events: none;">Accepts multiple JPG, PNG, WebP files (SVG files are rejected)</p>
         </div>
 
-        <div id="cropArea" class="hidden space-y-3">
+        <div id="cropArea" class="d-none d-flex flex-column gap-3">
           <!-- Image Queue / Thumbnail Strip -->
-          <div id="queuePanel" class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 p-2.5 sm:p-3 space-y-2 transition-colors">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
-                <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">Image Queue</span>
-                <span id="queueCountBadge" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300">0 / 0</span>
-                <span class="hidden sm:inline text-[11px] text-slate-400 dark:text-slate-500">• Drop more photos here anytime</span>
+          <div id="queuePanel" class="app-subcard p-2 p-sm-3 d-flex flex-column gap-2">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+              <div class="d-flex align-items-center gap-2">
+                <span class="fs-xs fw-semibold">Image Queue</span>
+                <span id="queueCountBadge" class="badge rounded-pill font-monospace"
+                      style="background-color: var(--app-border); color: var(--app-text); font-size: 0.6875rem;">0 / 0</span>
+                <span class="d-none d-sm-inline fs-2xs" style="color: var(--app-text-muted);">&bull; Drop more photos here anytime</span>
               </div>
-              <div class="flex items-center gap-1.5">
-                <button id="prevImgBtn" type="button" disabled
-                  class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
-                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <div class="d-flex align-items-center gap-2">
+                <button id="prevImgBtn" type="button" disabled class="btn btn-sm btn-app-outline fs-xs fw-medium d-inline-flex align-items-center gap-1 py-1 px-2">
+                  <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
                   </svg>
                   Prev
                 </button>
-                <button id="nextImgBtn" type="button" disabled
-                  class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+                <button id="nextImgBtn" type="button" disabled class="btn btn-sm btn-app-outline fs-xs fw-medium d-inline-flex align-items-center gap-1 py-1 px-2">
                   Next
-                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
                   </svg>
                 </button>
               </div>
             </div>
-            <div id="thumbnailStrip" class="queue-scroll flex items-center gap-2.5 overflow-x-auto pb-1"></div>
+            <div id="thumbnailStrip" class="queue-scroll d-flex align-items-center gap-2 overflow-x-auto pb-1"></div>
           </div>
 
-          <div id="cropContainer" class="relative w-full flex justify-center bg-slate-100 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden p-2 sm:p-3 transition-colors">
-            <canvas id="cropCanvas" class="max-w-full max-h-[540px] w-auto h-auto rounded-lg cursor-crosshair shadow-sm"></canvas>
-            <div id="cropDropOverlay" class="pointer-events-none hidden absolute inset-0 rounded-xl border-2 border-dashed border-sky-500 bg-sky-500/10 backdrop-blur-[1px] flex items-center justify-center">
-              <div class="px-4 py-2.5 rounded-xl bg-white/95 dark:bg-slate-900/95 shadow-lg border border-sky-400 text-xs font-semibold text-sky-700 dark:text-sky-300">
+          <div id="cropContainer" class="crop-container position-relative w-100 d-flex justify-content-center overflow-hidden p-2 p-sm-3">
+            <canvas id="cropCanvas" class="rounded-2 shadow-sm" style="max-width: 100%; max-height: 540px; width: auto; height: auto; cursor: crosshair;"></canvas>
+            <div id="cropDropOverlay" class="crop-drop-overlay d-none d-flex align-items-center justify-content-center">
+              <div class="px-3 py-2 rounded-3 shadow fs-xs fw-semibold"
+                   style="background-color: var(--app-surface); border: 1px solid #38bdf8; color: #0284c7;">
                 Drop photos to add them to the queue
               </div>
             </div>
           </div>
-          <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-            <span id="sourceInfo">Source: —</span>
-            <span>Tip: Drag the <strong class="text-sky-600 dark:text-sky-400">TL, TR, BR, BL</strong> handles directly onto the 4 corners of the paper.</span>
+
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 fs-xs" style="color: var(--app-text-muted);">
+            <span id="sourceInfo">Source: &mdash;</span>
+            <span>Tip: Drag the <strong style="color: #0ea5e9;">TL, TR, BR, BL</strong> handles directly onto the 4 corners of the paper.</span>
           </div>
         </div>
       </div>
     </section>
 
     <!-- Step 2 -->
-    <section class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-none overflow-hidden">
-      <details class="group">
-      <summary class="list-none cursor-pointer px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/40">
-        <div class="flex items-center gap-3">
-          <span class="w-7 h-7 rounded-full bg-sky-600 text-white text-xs font-bold flex items-center justify-center">2</span>
-          <div>
-            <h2 class="text-sm sm:text-base font-semibold">Adjust Silhouette &amp; Scale</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Live perspective-warped paper preview converted into a Potrace-style smoothed silhouette. Settings are saved per image.</p>
+    <section class="app-card">
+      <details>
+        <summary class="app-card-header step2-summary d-flex flex-wrap align-items-center justify-content-between gap-3">
+          <div class="d-flex align-items-center gap-3">
+            <span class="step-badge">2</span>
+            <div>
+              <h2 class="fs-6 fw-semibold mb-0">Adjust Silhouette &amp; Scale</h2>
+              <p class="fs-xs mb-0" style="color: var(--app-text-muted);">Live perspective-warped paper preview converted into a Potrace-style smoothed silhouette. Settings are saved per image.</p>
+            </div>
+          </div>
+        </summary>
+        <div class="px-3 pt-3">
+          <button id="toggleWarpedView" type="button" disabled class="btn btn-sm btn-app-outline fs-xs">
+            View: Side-by-Side
+          </button>
+        </div>
+        <div class="p-3 p-sm-4 row g-3">
+          <div class="col-12 col-lg-8">
+            <div class="row g-3" id="previewGrid">
+              <div id="warpedCard" class="col-12 col-sm-6 d-none">
+                <div class="app-subcard h-100 d-flex flex-column overflow-hidden">
+                  <div class="px-3 py-2 fs-xs fw-medium d-flex justify-content-between border-bottom" style="border-color: var(--app-border) !important;">
+                    <span>Cropped Paper (Warped)</span>
+                    <span id="croppedPxLabel" class="font-monospace" style="color: var(--app-text-muted);">&mdash;</span>
+                  </div>
+                  <div class="flex-grow-1 d-flex align-items-center justify-content-center p-3 checker-bg" style="min-height: 260px;">
+                    <canvas id="warpedCanvas" class="shadow rounded bg-white" style="max-width: 100%; max-height: 380px; width: auto; height: auto;"></canvas>
+                  </div>
+                </div>
+              </div>
+
+              <div id="silhouetteCard" class="col-12">
+                <div class="app-subcard h-100 d-flex flex-column overflow-hidden">
+                  <div class="px-3 py-2 fs-xs fw-medium d-flex justify-content-between border-bottom" style="border-color: var(--app-border) !important;">
+                    <span>Live Silhouette Preview</span>
+                    <span id="silhouetteStatus" class="font-monospace" style="color: var(--app-text-muted);">&mdash;</span>
+                  </div>
+                  <div class="flex-grow-1 d-flex align-items-center justify-content-center p-3 checker-bg" style="min-height: 260px;">
+                    <canvas id="silhouetteCanvas" class="shadow rounded bg-white" style="max-width: 100%; max-height: 380px; width: auto; height: auto;"></canvas>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-12 col-lg-4">
+            <div class="app-subcard h-100 p-3 d-flex flex-column justify-content-between gap-3">
+              <div class="d-flex flex-column gap-3">
+                <div>
+                  <div class="d-flex align-items-center justify-content-between mb-1">
+                    <label for="targetHeight" class="fs-xs fw-semibold">Target Height (inches)</label>
+                    <span class="fs-2xs" style="color: var(--app-text-muted);">Aspect locked</span>
+                  </div>
+                  <div class="d-flex align-items-center gap-2">
+                    <input id="targetHeight" type="number" step="0.1" min="0.5" max="100" value="11.0"
+                           class="form-control form-control-sm" />
+                    <span class="fs-xs fw-medium flex-shrink-0" style="color: var(--app-text-muted);">in</span>
+                  </div>
+                  <p class="fs-xs mt-1 mb-0" style="color: var(--app-text-muted);">
+                    Computed Width: <strong id="computedWidthLabel" class="font-monospace" style="color: var(--app-text);">&mdash;</strong> in
+                  </p>
+                </div>
+
+                <div>
+                  <div class="d-flex align-items-center justify-content-between mb-1">
+                    <label for="thresholdSlider" class="fs-xs fw-semibold">Threshold</label>
+                    <span id="thresholdVal" class="fs-xs font-monospace fw-medium" style="color: #0ea5e9;">128</span>
+                  </div>
+                  <input id="thresholdSlider" type="range" min="0" max="255" value="128" class="form-range" />
+                </div>
+
+                <div>
+                  <div class="d-flex align-items-center justify-content-between mb-1">
+                    <label for="blurSlider" class="fs-xs fw-semibold">Pre-Blur (anti-alias)</label>
+                    <span class="fs-xs font-monospace fw-medium" style="color: #0ea5e9;"><span id="blurVal">1.2</span> px</span>
+                  </div>
+                  <input id="blurSlider" type="range" min="0" max="4" step="0.2" value="1.2" class="form-range" />
+                </div>
+
+                <div>
+                  <div class="d-flex align-items-center justify-content-between mb-1">
+                    <label for="smoothnessSlider" class="fs-xs fw-semibold">Curve Smoothness (RDP)</label>
+                    <span class="fs-xs font-monospace fw-medium" style="color: #0ea5e9;"><span id="smoothnessVal">1.6</span> px</span>
+                  </div>
+                  <input id="smoothnessSlider" type="range" min="0.2" max="5" step="0.2" value="1.6" class="form-range" />
+                </div>
+
+                <div>
+                  <div class="d-flex align-items-center justify-content-between mb-1">
+                    <label for="cornerAngleSlider" class="fs-xs fw-semibold">Corner Guard</label>
+                    <span class="fs-xs font-monospace fw-medium" style="color: #0ea5e9;"><span id="cornerAngleVal">55</span>&deg;</span>
+                  </div>
+                  <input id="cornerAngleSlider" type="range" min="20" max="120" step="5" value="55" class="form-range" />
+                </div>
+
+                <div>
+                  <div class="d-flex align-items-center justify-content-between mb-1">
+                    <label for="edgeTrimSlider" class="fs-xs fw-semibold">Edge Trim</label>
+                    <span class="fs-xs font-monospace fw-medium" style="color: #0ea5e9;"><span id="edgeTrimVal">3</span> px</span>
+                  </div>
+                  <input id="edgeTrimSlider" type="range" min="0" max="20" step="1" value="3" class="form-range" />
+                </div>
+
+                <div>
+                  <div class="d-flex align-items-center justify-content-between mb-1">
+                    <label for="despeckleSlider" class="fs-xs fw-semibold">Despeckle / Min Area</label>
+                    <span class="fs-xs font-monospace fw-medium" style="color: #0ea5e9;"><span id="despeckleVal">60</span> px</span>
+                  </div>
+                  <input id="despeckleSlider" type="range" min="0" max="1500" step="10" value="60" class="form-range" />
+                </div>
+
+                <div class="form-check">
+                  <input id="fillHolesCheck" type="checkbox" checked class="form-check-input" />
+                  <label for="fillHolesCheck" class="form-check-label fs-xs fw-medium">
+                    Fill Interior Holes <span class="fw-normal" style="color: var(--app-text-muted);">(removes glare cutouts)</span>
+                  </label>
+                </div>
+
+                <div class="form-check">
+                  <input id="invertCheck" type="checkbox" class="form-check-input" />
+                  <label for="invertCheck" class="form-check-label fs-xs fw-medium">
+                    Invert Silhouette <span class="fw-normal" style="color: var(--app-text-muted);">(light object on dark paper)</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="pt-3 border-top fs-2xs" style="border-color: var(--app-border) !important; color: var(--app-text-muted);">
+                Non-paper background pixels are permanently discarded by the perspective warp before tracing.
+              </div>
+            </div>
           </div>
         </div>
-      </summary>
-	  <button id="toggleWarpedView" type="button" disabled
-          class="px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
-          View: Side-by-Side
-	  </button>
-      <div class="p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div class="lg:col-span-8 grid grid-cols-1 sm:grid-cols-1 gap-4" id="previewGrid">
-          <div id="warpedCard" class="hidden flex flex-col rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden bg-slate-50 dark:bg-slate-950">
-            <div class="px-3 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800 flex justify-between">
-              <span>Cropped Paper (Warped)</span>
-              <span id="croppedPxLabel" class="font-mono text-slate-400">—</span>
-            </div>
-            <div class="flex-1 flex items-center justify-center p-3 min-h-[260px] checker-bg">
-              <canvas id="warpedCanvas" class="max-w-full max-h-[380px] w-auto h-auto shadow rounded bg-white"></canvas>
-            </div>
-          </div>
-
-          <div id="silhouetteCard" class="flex flex-col rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden bg-slate-50 dark:bg-slate-950">
-            <div class="px-3 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800 flex justify-between">
-              <span>Live Silhouette Preview</span>
-              <span id="silhouetteStatus" class="font-mono text-slate-400">—</span>
-            </div>
-            <div class="flex-1 flex items-center justify-center p-3 min-h-[260px] checker-bg">
-              <canvas id="silhouetteCanvas" class="max-w-full max-h-[380px] w-auto h-auto shadow rounded bg-white"></canvas>
-            </div>
-          </div>
-        </div>
-
-        <div class="lg:col-span-4 flex flex-col justify-between gap-4 bg-slate-50 dark:bg-slate-950/60 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
-          <div class="space-y-4">
-            <div>
-              <div class="flex items-center justify-between mb-1.5">
-                <label for="targetHeight" class="text-xs font-semibold text-slate-700 dark:text-slate-200">Target Height (inches)</label>
-                <span class="text-[11px] text-slate-500 dark:text-slate-400">Aspect locked</span>
-              </div>
-              <div class="flex items-center gap-2">
-                <input id="targetHeight" type="number" step="0.1" min="0.5" max="100" value="11.0"
-                  class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500" />
-                <span class="text-xs font-medium text-slate-500 shrink-0">in</span>
-              </div>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5">
-                Computed Width: <strong id="computedWidthLabel" class="font-mono text-slate-800 dark:text-slate-200">—</strong> in
-              </p>
-            </div>
-
-            <div>
-              <div class="flex items-center justify-between mb-1">
-                <label for="thresholdSlider" class="text-xs font-semibold text-slate-700 dark:text-slate-200">Threshold</label>
-                <span id="thresholdVal" class="text-xs font-mono font-medium text-sky-600 dark:text-sky-400">128</span>
-              </div>
-              <input id="thresholdSlider" type="range" min="0" max="255" value="128" class="w-full cursor-pointer" />
-            </div>
-
-            <div>
-              <div class="flex items-center justify-between mb-1">
-                <label for="blurSlider" class="text-xs font-semibold text-slate-700 dark:text-slate-200">Pre-Blur (anti-alias)</label>
-                <span class="text-xs font-mono font-medium text-sky-600 dark:text-sky-400"><span id="blurVal">1.2</span> px</span>
-              </div>
-              <input id="blurSlider" type="range" min="0" max="4" step="0.2" value="1.2" class="w-full cursor-pointer" />
-            </div>
-
-            <div>
-              <div class="flex items-center justify-between mb-1">
-                <label for="smoothnessSlider" class="text-xs font-semibold text-slate-700 dark:text-slate-200">Curve Smoothness (RDP)</label>
-                <span class="text-xs font-mono font-medium text-sky-600 dark:text-sky-400"><span id="smoothnessVal">1.6</span> px</span>
-              </div>
-              <input id="smoothnessSlider" type="range" min="0.2" max="5" step="0.2" value="1.6" class="w-full cursor-pointer" />
-            </div>
-
-            <div>
-              <div class="flex items-center justify-between mb-1">
-                <label for="cornerAngleSlider" class="text-xs font-semibold text-slate-700 dark:text-slate-200">Corner Guard</label>
-                <span class="text-xs font-mono font-medium text-sky-600 dark:text-sky-400"><span id="cornerAngleVal">55</span>°</span>
-              </div>
-              <input id="cornerAngleSlider" type="range" min="20" max="120" step="5" value="55" class="w-full cursor-pointer" />
-            </div>
-
-            <div>
-              <div class="flex items-center justify-between mb-1">
-                <label for="edgeTrimSlider" class="text-xs font-semibold text-slate-700 dark:text-slate-200">Edge Trim</label>
-                <span class="text-xs font-mono font-medium text-sky-600 dark:text-sky-400"><span id="edgeTrimVal">3</span> px</span>
-              </div>
-              <input id="edgeTrimSlider" type="range" min="0" max="20" step="1" value="3" class="w-full cursor-pointer" />
-            </div>
-
-            <div>
-              <div class="flex items-center justify-between mb-1">
-                <label for="despeckleSlider" class="text-xs font-semibold text-slate-700 dark:text-slate-200">Despeckle / Min Area</label>
-                <span class="text-xs font-mono font-medium text-sky-600 dark:text-sky-400"><span id="despeckleVal">60</span> px</span>
-              </div>
-              <input id="despeckleSlider" type="range" min="0" max="1500" step="10" value="60" class="w-full cursor-pointer" />
-            </div>
-
-            <label class="flex items-center gap-2.5 cursor-pointer select-none pt-1">
-              <input id="fillHolesCheck" type="checkbox" checked class="w-4 h-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500" />
-              <span class="text-xs font-medium text-slate-700 dark:text-slate-200">Fill Interior Holes <span class="text-slate-400 font-normal">(removes glare cutouts)</span></span>
-            </label>
-
-            <label class="flex items-center gap-2.5 cursor-pointer select-none">
-              <input id="invertCheck" type="checkbox" class="w-4 h-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500" />
-              <span class="text-xs font-medium text-slate-700 dark:text-slate-200">Invert Silhouette <span class="text-slate-400 font-normal">(light object on dark paper)</span></span>
-            </label>
-          </div>
-
-          <div class="pt-3 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400">
-            Non-paper background pixels are permanently discarded by the perspective warp before tracing.
-          </div>
-        </div>
-      </div>
       </details>
     </section>
 
     <!-- Step 3 -->
-    <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
-      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <span class="w-7 h-7 rounded-full bg-sky-600 text-white text-xs font-bold flex items-center justify-center">3</span>
+    <section class="app-card">
+      <div class="app-card-header d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div class="d-flex align-items-center gap-3">
+          <span class="step-badge">3</span>
           <div>
-            <h2 class="text-sm sm:text-base font-semibold">Export SVG</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Pure vector <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[11px]">&lt;path&gt;</code> output at 96 DPI unitless scale. Zero embedded images.</p>
+            <h2 class="fs-6 fw-semibold mb-0">Export SVG</h2>
+            <p class="fs-xs mb-0" style="color: var(--app-text-muted);">
+              Pure vector <code class="px-1 rounded" style="background-color: var(--app-bg);">&lt;path&gt;</code> output at 96 DPI unitless scale. Zero embedded images.
+            </p>
           </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
-          <span id="exportDimsBadge" class="text-xs font-mono px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-            — × — in (— × — units @ 96 DPI)
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <span id="exportDimsBadge" class="badge font-monospace px-2 py-2 fw-normal"
+                style="background-color: var(--app-bg); color: var(--app-text-muted); border: 1px solid var(--app-border); font-size: 0.75rem;">
+            &mdash; &times; &mdash; in (&mdash; &times; &mdash; units @ 96 DPI)
           </span>
-          <button id="downloadSvgBtn" type="button" disabled
-            class="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed shadow-sm transition-colors">
-            Download SVG
-          </button>
-          <button id="shareSvgBtn" type="button" disabled
-            class="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg border border-sky-300 dark:border-sky-700 text-sky-700 dark:text-sky-300 bg-white dark:bg-slate-800 hover:bg-sky-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
-            Share SVG
-          </button>
-          <button id="downloadAllBtn" type="button" disabled
-            class="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg bg-sky-600 text-white hover:bg-sky-700 disabled:opacity-40 disabled:cursor-not-allowed shadow-sm transition-colors">
-            Download All SVGs
-          </button>
-          <button id="shareAllBtn" type="button" disabled
-            class="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg border border-sky-300 dark:border-sky-700 text-sky-700 dark:text-sky-300 bg-white dark:bg-slate-800 hover:bg-sky-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
-            Share All SVGs
-          </button>
+          <button id="downloadSvgBtn" type="button" disabled class="btn btn-sm btn-emerald fw-semibold">Download SVG</button>
+          <button id="shareSvgBtn" type="button" disabled class="btn btn-sm btn-outline-sky fw-semibold">Share SVG</button>
+          <button id="downloadAllBtn" type="button" disabled class="btn btn-sm btn-sky fw-semibold">Download All SVGs</button>
+          <button id="shareAllBtn" type="button" disabled class="btn btn-sm btn-outline-sky fw-semibold">Share All SVGs</button>
         </div>
       </div>
 
-      <div class="hidden p-4 sm:p-5 grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3">
-          <p class="text-[11px] text-slate-500 dark:text-slate-400">Cropped Size</p>
-          <p id="statCroppedPx" class="text-sm font-semibold font-mono mt-0.5">—</p>
+      <div class="d-none p-3 p-sm-4 row g-3">
+        <div class="col-6 col-sm-3">
+          <div class="app-subcard p-3">
+            <p class="fs-2xs mb-1" style="color: var(--app-text-muted);">Cropped Size</p>
+            <p id="statCroppedPx" class="small fw-semibold font-monospace mb-0">&mdash;</p>
+          </div>
         </div>
-        <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3">
-          <p class="text-[11px] text-slate-500 dark:text-slate-400">Final SVG (W × H)</p>
-          <p id="statInches" class="text-sm font-semibold font-mono mt-0.5">—</p>
+        <div class="col-6 col-sm-3">
+          <div class="app-subcard p-3">
+            <p class="fs-2xs mb-1" style="color: var(--app-text-muted);">Final SVG (W &times; H)</p>
+            <p id="statInches" class="small fw-semibold font-monospace mb-0">&mdash;</p>
+          </div>
         </div>
-        <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3">
-          <p class="text-[11px] text-slate-500 dark:text-slate-400">Vector Contours</p>
-          <p id="statPaths" class="text-sm font-semibold font-mono mt-0.5">—</p>
+        <div class="col-6 col-sm-3">
+          <div class="app-subcard p-3">
+            <p class="fs-2xs mb-1" style="color: var(--app-text-muted);">Vector Contours</p>
+            <p id="statPaths" class="small fw-semibold font-monospace mb-0">&mdash;</p>
+          </div>
         </div>
-        <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3">
-          <p class="text-[11px] text-slate-500 dark:text-slate-400">Simplified Nodes</p>
-          <p id="statNodes" class="text-sm font-semibold font-mono mt-0.5">—</p>
+        <div class="col-6 col-sm-3">
+          <div class="app-subcard p-3">
+            <p class="fs-2xs mb-1" style="color: var(--app-text-muted);">Simplified Nodes</p>
+            <p id="statNodes" class="small fw-semibold font-monospace mb-0">&mdash;</p>
+          </div>
         </div>
       </div>
     </section>
@@ -431,13 +820,13 @@
     };
 
     const el = Object.fromEntries([
-       'themeToggle', 'toastContainer', 'step1Section', 'fileInput', 'cameraInput', 'takePhotoBtn', 'dropzone', 'cropArea',
+      'themeToggle', 'toastContainer', 'step1Section', 'fileInput', 'cameraInput', 'takePhotoBtn', 'dropzone', 'cropArea',
       'cameraModal', 'cameraStatus', 'cameraCloseBtn', 'cameraVideo', 'cameraUnavailable', 'cameraCount',
       'cameraRetakeHint', 'cameraThumbs', 'cameraCancelRetakeBtn', 'cameraCaptureBtn', 'cameraAddBtn',
       'queuePanel', 'queueCountBadge', 'prevImgBtn', 'nextImgBtn', 'thumbnailStrip',
       'cropContainer', 'cropDropOverlay', 'cropCanvas', 'sourceInfo', 'autoDetectBtn',
       'resetCornersBtn', 'removeCurrentBtn', 'clearAllBtn', 'warpedCanvas', 'silhouetteCanvas',
-      'warpedCard', 'previewGrid', 'toggleWarpedView', 'croppedPxLabel', 'silhouetteStatus',
+      'warpedCard', 'silhouetteCard', 'previewGrid', 'toggleWarpedView', 'croppedPxLabel', 'silhouetteStatus',
       'targetHeight', 'computedWidthLabel', 'thresholdSlider', 'thresholdVal', 'blurSlider',
       'blurVal', 'smoothnessSlider', 'smoothnessVal', 'cornerAngleSlider', 'cornerAngleVal',
       'edgeTrimSlider', 'edgeTrimVal', 'despeckleSlider', 'despeckleVal', 'fillHolesCheck',
@@ -454,22 +843,28 @@
       : null;
 
     const showToast = (msg, type = 'info') => {
-      const cls = type === 'error' ? 'bg-rose-600 border-rose-500'
-        : type === 'success' ? 'bg-emerald-600 border-emerald-500'
-        : 'bg-slate-900 border-slate-700 dark:bg-slate-800';
+      const bg = type === 'error' ? '#e11d48'
+        : type === 'success' ? '#059669'
+        : '#1e293b';
       const div = document.createElement('div');
-      div.className = `pointer-events-auto text-xs font-medium text-white px-4 py-3 rounded-xl border shadow-lg ${cls}`;
+      div.className = 'toast-pill';
+      div.style.backgroundColor = bg;
       div.textContent = msg;
       el.toastContainer.appendChild(div);
       setTimeout(() => div.remove(), 3200);
     };
 
-    el.themeToggle.addEventListener('click', () => document.documentElement.classList.toggle('dark'));
+    el.themeToggle.addEventListener('click', () => {
+      const html = document.documentElement;
+      const next = html.getAttribute('data-bs-theme') === 'dark' ? 'light' : 'dark';
+      html.setAttribute('data-bs-theme', next);
+    });
+
     el.toggleWarpedView.textContent = 'View: Silhouette Only';
     el.toggleWarpedView.addEventListener('click', () => {
       state.sideBySide = !state.sideBySide;
-      el.warpedCard.classList.toggle('hidden', !state.sideBySide);
-      el.previewGrid.classList.toggle('sm:grid-cols-2', state.sideBySide);
+      el.warpedCard.classList.toggle('d-none', !state.sideBySide);
+      el.silhouetteCard.classList.toggle('col-sm-6', state.sideBySide);
       el.toggleWarpedView.textContent = state.sideBySide ? 'View: Side-by-Side' : 'View: Silhouette Only';
     });
 
@@ -479,11 +874,9 @@
     });
 
     const setDropActive = on => {
-      el.dropzone.classList.toggle('border-sky-500', on);
-      el.dropzone.classList.toggle('bg-sky-50/70', on);
-      el.dropzone.classList.toggle('dark:bg-sky-950/30', on);
-      el.cropDropOverlay.classList.toggle('hidden', !(on && state.items.length > 0));
-      el.queuePanel.classList.toggle('border-sky-500', on && state.items.length > 0);
+      el.dropzone.classList.toggle('drop-active', on);
+      el.cropDropOverlay.classList.toggle('d-none', !(on && state.items.length > 0));
+      el.queuePanel.style.borderColor = (on && state.items.length > 0) ? '#0ea5e9' : '';
     };
 
     el.dropzone.addEventListener('click', () => el.fileInput.click());
@@ -520,8 +913,6 @@
       e.target.value = '';
     });
 
-    // Mobile devices use their native camera app, which provides the camera's own zoom and controls.
-    // Desktop browsers use the in-page webcam fallback because capture=environment is not supported consistently there.
     function isMobileCameraDevice() {
       const ua = navigator.userAgent || '';
       return navigator.userAgentData?.mobile === true
@@ -560,24 +951,28 @@
       el.cameraRetakeHint.textContent = retaking
         ? `Next capture replaces photo ${cameraSession.retakeIndex + 1}.`
         : 'Select Retake on any thumbnail to replace that photo.';
-      el.cameraCancelRetakeBtn.classList.toggle('hidden', !retaking);
+      el.cameraCancelRetakeBtn.classList.toggle('d-none', !retaking);
 
       cameraSession.captures.forEach((capture, index) => {
         const card = document.createElement('div');
-        card.className = `relative w-24 shrink-0 overflow-hidden rounded-lg border ${retaking && cameraSession.retakeIndex === index ? 'border-amber-400 ring-2 ring-amber-400/40' : 'border-slate-700'} bg-slate-800`;
+        card.className = `camera-thumb position-relative${retaking && cameraSession.retakeIndex === index ? ' retaking' : ''}`;
         const img = document.createElement('img');
         img.src = capture.url;
         img.alt = `Captured photo ${index + 1}`;
-        img.className = 'h-16 w-full object-cover';
+        img.className = 'w-100';
+        img.style.height = '4rem';
+        img.style.objectFit = 'cover';
         const caption = document.createElement('div');
-        caption.className = 'px-1.5 pt-1 text-[10px] text-slate-300';
+        caption.className = 'px-1 pt-1 text-light';
+        caption.style.fontSize = '0.625rem';
         caption.textContent = `Photo ${index + 1}`;
         const actions = document.createElement('div');
-        actions.className = 'flex gap-1 p-1';
+        actions.className = 'd-flex gap-1 p-1';
         const retake = document.createElement('button');
         retake.type = 'button';
         retake.textContent = 'Retake';
-        retake.className = 'flex-1 rounded bg-slate-700 px-1 py-1 text-[10px] hover:bg-slate-600';
+        retake.className = 'btn btn-sm btn-secondary flex-grow-1 py-0 px-1';
+        retake.style.fontSize = '0.625rem';
         retake.addEventListener('click', () => {
           cameraSession.retakeIndex = index;
           renderCameraCaptures();
@@ -586,7 +981,8 @@
         remove.type = 'button';
         remove.textContent = '×';
         remove.title = 'Remove photo';
-        remove.className = 'rounded bg-slate-700 px-2 py-1 text-[10px] hover:bg-rose-700';
+        remove.className = 'btn btn-sm btn-secondary py-0 px-2';
+        remove.style.fontSize = '0.625rem';
         remove.addEventListener('click', () => {
           URL.revokeObjectURL(capture.url);
           cameraSession.captures.splice(index, 1);
@@ -609,9 +1005,9 @@
       cameraSession.captures = [];
       cameraSession.retakeIndex = -1;
       renderCameraCaptures();
-      el.cameraModal.classList.remove('hidden');
-      el.cameraUnavailable.classList.add('hidden');
-      el.cameraVideo.classList.remove('hidden');
+      el.cameraModal.classList.remove('d-none');
+      el.cameraUnavailable.classList.add('d-none');
+      el.cameraVideo.classList.remove('d-none');
       el.cameraCaptureBtn.disabled = true;
       el.cameraStatus.textContent = 'Starting camera…';
       try {
@@ -625,8 +1021,8 @@
         el.cameraStatus.textContent = 'Camera ready. Capture as many photos as you need.';
       } catch (error) {
         stopCameraSession();
-        el.cameraVideo.classList.add('hidden');
-        el.cameraUnavailable.classList.remove('hidden');
+        el.cameraVideo.classList.add('d-none');
+        el.cameraUnavailable.classList.remove('d-none');
         el.cameraStatus.textContent = 'Could not start the camera.';
         showToast(error?.name === 'NotAllowedError'
           ? 'Camera permission was denied. Allow camera access in your browser settings.'
@@ -673,13 +1069,13 @@
     el.cameraCloseBtn.addEventListener('click', () => {
       stopCameraSession();
       discardCameraCaptures();
-      el.cameraModal.classList.add('hidden');
+      el.cameraModal.classList.add('d-none');
     });
     el.cameraAddBtn.addEventListener('click', async () => {
       const files = cameraSession.captures.map((capture, index) =>
         new File([capture.blob], `camera-photo-${Date.now()}-${index + 1}.jpg`, { type: 'image/jpeg' }));
       stopCameraSession();
-      el.cameraModal.classList.add('hidden');
+      el.cameraModal.classList.add('d-none');
       cameraSession.captures.forEach(c => URL.revokeObjectURL(c.url));
       cameraSession.captures = [];
       cameraSession.retakeIndex = -1;
@@ -690,14 +1086,14 @@
       if (event.target === el.cameraModal) {
         stopCameraSession();
         discardCameraCaptures();
-        el.cameraModal.classList.add('hidden');
+        el.cameraModal.classList.add('d-none');
       }
     });
     document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && !el.cameraModal.classList.contains('hidden')) {
+      if (event.key === 'Escape' && !el.cameraModal.classList.contains('d-none')) {
         stopCameraSession();
         discardCameraCaptures();
-        el.cameraModal.classList.add('hidden');
+        el.cameraModal.classList.add('d-none');
       }
     });
 
@@ -772,8 +1168,8 @@
 
     function updateControlsEnabled() {
       const hasItems = state.items.length > 0;
-      el.dropzone.classList.toggle('hidden', hasItems);
-      el.cropArea.classList.toggle('hidden', !hasItems);
+      el.dropzone.classList.toggle('d-none', hasItems);
+      el.cropArea.classList.toggle('d-none', !hasItems);
 
       [
         el.autoDetectBtn, el.resetCornersBtn, el.removeCurrentBtn, el.clearAllBtn,
@@ -837,31 +1233,30 @@
       state.items.forEach((item, idx) => {
         const isActive = idx === state.activeIndex;
         const card = document.createElement('div');
-        card.className = [
-          'group relative shrink-0 w-24 rounded-lg border p-1.5 cursor-pointer transition-all select-none',
-          isActive
-            ? 'border-sky-500 ring-2 ring-sky-500/70 bg-white dark:bg-slate-900 shadow-sm'
-            : 'border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/60 hover:border-sky-300 dark:hover:border-sky-700'
-        ].join(' ');
+        card.className = `queue-card position-relative${isActive ? ' active' : ''}`;
         card.title = item.originalName;
         card.addEventListener('click', () => selectItem(idx));
 
         const thumbWrap = document.createElement('div');
-        thumbWrap.className = 'w-full h-14 rounded-md overflow-hidden bg-slate-100 dark:bg-slate-800 flex items-center justify-center';
+        thumbWrap.className = 'queue-thumb-wrap d-flex align-items-center justify-content-center';
         const img = document.createElement('img');
         img.src = item.objectUrl;
         img.alt = item.originalName;
-        img.className = 'w-full h-full object-cover pointer-events-none';
+        img.className = 'w-100 h-100';
+        img.style.objectFit = 'cover';
+        img.style.pointerEvents = 'none';
         thumbWrap.appendChild(img);
 
         const label = document.createElement('p');
-        label.className = `mt-1 text-[10px] font-medium truncate text-center ${isActive ? 'text-sky-700 dark:text-sky-300' : 'text-slate-600 dark:text-slate-300'}`;
+        label.className = 'mt-1 mb-0 fw-medium text-truncate text-center';
+        label.style.fontSize = '0.625rem';
+        label.style.color = isActive ? '#0ea5e9' : 'var(--app-text-muted)';
         label.textContent = item.fileName;
 
         const rmBtn = document.createElement('button');
         rmBtn.type = 'button';
         rmBtn.setAttribute('aria-label', `Remove ${item.originalName}`);
-        rmBtn.className = 'absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-slate-800/90 dark:bg-slate-700 text-white hover:bg-rose-600 flex items-center justify-center text-xs leading-none shadow transition-colors';
+        rmBtn.className = 'queue-remove-btn';
         rmBtn.innerHTML = '&times;';
         rmBtn.addEventListener('click', e => {
           e.stopPropagation();
@@ -956,7 +1351,6 @@
       if (notify) showToast('Corners reset.');
     }
 
-    // Improved adaptive paper detector (handles shadows & skewed sheets better than raw lum > 110)
     function detectPaperCorners(item) {
       const sw = 240;
       const sh = Math.max(1, Math.round((item.imgH / item.imgW) * sw));
@@ -983,7 +1377,6 @@
       const mask = new Uint8Array(sw * sh);
       for (let i = 0; i < sw * sh; i++) mask[i] = lum[i] >= cutoff ? 1 : 0;
 
-      // Largest connected component (the paper sheet)
       const vis = new Uint8Array(sw * sh);
       const q = new Int32Array(sw * sh);
       let bestPts = [];
@@ -1010,7 +1403,6 @@
         return defaultCornersFor(item.imgW, item.imgH);
       }
 
-      // Extreme-projection corners for quadrilateral fit
       const pickExtreme = fn => bestPts.reduce((a, b) => (fn(b) > fn(a) ? b : a), bestPts[0]);
       const tl = pickExtreme(p => -(p.x + p.y));
       const tr = pickExtreme(p => p.x - p.y);
@@ -1064,7 +1456,6 @@
       cropCtx.clearRect(0, 0, w, h);
       cropCtx.drawImage(item.image, 0, 0, w, h);
 
-      // Darken everything outside the selected paper polygon.
       cropCtx.save();
       cropCtx.fillStyle = 'rgba(15, 23, 42, 0.45)';
       cropCtx.beginPath();
@@ -1462,7 +1853,6 @@
             text: 'SVG silhouette'
           });
         } catch (error) {
-          // A user closing the native share sheet is not an application error.
           if (error?.name !== 'AbortError') {
             showToast('Sharing was unavailable. Downloading the SVG instead.', 'info');
             triggerSvgDownload(item);
@@ -1474,32 +1864,218 @@
       }
     });
 
-    el.shareAllBtn.addEventListener('click', async () => {
-      if (!state.items.length || state.isBatchDownloading) return;
+    // Pure client-side ZIP builder (DEFLATE via CompressionStream with STORE fallback, CRC-32)
+    const CRC32_TABLE = (() => {
+      const t = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+        t[i] = c >>> 0;
+      }
+      return t;
+    })();
 
-      // Ensure every queued item has its latest SVG before creating the share payload.
+    function crc32(bytes) {
+      let c = 0xffffffff;
+      for (let i = 0; i < bytes.length; i++) c = CRC32_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+      return (c ^ 0xffffffff) >>> 0;
+    }
+
+    async function deflateRawBytes(bytes) {
+      if (typeof CompressionStream === 'undefined') return null;
+      try {
+        const cs = new CompressionStream('deflate-raw');
+        const writer = cs.writable.getWriter();
+        writer.write(bytes);
+        writer.close();
+        const buf = await new Response(cs.readable).arrayBuffer();
+        return new Uint8Array(buf);
+      } catch {
+        return null;
+      }
+    }
+
+    async function buildZipBlob(entries) {
+      const encoder = new TextEncoder();
+      const localParts = [];
+      const centralParts = [];
+      let offset = 0;
+      let totalEntries = 0;
+
+      for (const entry of entries) {
+        const cleanPath = entry.path.replace(/^\/+/, '');
+        const isDir = !!entry.isDir || cleanPath.endsWith('/');
+        const nameBytes = encoder.encode(cleanPath);
+        totalEntries++;
+
+        if (isDir) {
+          const localHeader = new Uint8Array(30 + nameBytes.length);
+          const lv = new DataView(localHeader.buffer);
+          lv.setUint32(0, 0x04034b50, true);
+          lv.setUint16(4, 20, true);
+          lv.setUint16(6, 0x0800, true);
+          lv.setUint16(8, 0, true);
+          lv.setUint16(10, 0, true);
+          lv.setUint16(12, 0x21, true);
+          lv.setUint32(14, 0, true);
+          lv.setUint32(18, 0, true);
+          lv.setUint32(22, 0, true);
+          lv.setUint16(26, nameBytes.length, true);
+          lv.setUint16(28, 0, true);
+          localHeader.set(nameBytes, 30);
+          localParts.push(localHeader);
+
+          const centralHeader = new Uint8Array(46 + nameBytes.length);
+          const cv = new DataView(centralHeader.buffer);
+          cv.setUint32(0, 0x02014b50, true);
+          cv.setUint16(4, 20, true);
+          cv.setUint16(6, 20, true);
+          cv.setUint16(8, 0x0800, true);
+          cv.setUint16(10, 0, true);
+          cv.setUint16(12, 0, true);
+          cv.setUint16(14, 0x21, true);
+          cv.setUint32(16, 0, true);
+          cv.setUint32(20, 0, true);
+          cv.setUint32(24, 0, true);
+          cv.setUint16(28, nameBytes.length, true);
+          cv.setUint16(30, 0, true);
+          cv.setUint16(32, 0, true);
+          cv.setUint16(34, 0, true);
+          cv.setUint16(36, 0, true);
+          cv.setUint32(38, 0x10, true); // MS-DOS directory attribute
+          cv.setUint32(42, offset, true);
+          centralHeader.set(nameBytes, 46);
+          centralParts.push(centralHeader);
+          offset += localHeader.length;
+          continue;
+        }
+
+        const rawBytes = entry.data instanceof Uint8Array ? entry.data : encoder.encode(String(entry.data));
+        const checksum = crc32(rawBytes);
+        const deflated = await deflateRawBytes(rawBytes);
+        const useDeflate = !!(deflated && deflated.length < rawBytes.length);
+        const method = useDeflate ? 8 : 0;
+        const payload = useDeflate ? deflated : rawBytes;
+
+        const localHeader = new Uint8Array(30 + nameBytes.length);
+        const lv = new DataView(localHeader.buffer);
+        lv.setUint32(0, 0x04034b50, true);
+        lv.setUint16(4, 20, true);
+        lv.setUint16(6, 0x0800, true); // UTF-8 flag
+        lv.setUint16(8, method, true);
+        lv.setUint16(10, 0, true);
+        lv.setUint16(12, 0x21, true);
+        lv.setUint32(14, checksum, true);
+        lv.setUint32(18, payload.length, true);
+        lv.setUint32(22, rawBytes.length, true);
+        lv.setUint16(26, nameBytes.length, true);
+        lv.setUint16(28, 0, true);
+        localHeader.set(nameBytes, 30);
+
+        localParts.push(localHeader, payload);
+
+        const centralHeader = new Uint8Array(46 + nameBytes.length);
+        const cv = new DataView(centralHeader.buffer);
+        cv.setUint32(0, 0x02014b50, true);
+        cv.setUint16(4, 20, true);
+        cv.setUint16(6, 20, true);
+        cv.setUint16(8, 0x0800, true);
+        cv.setUint16(10, method, true);
+        cv.setUint16(12, 0, true);
+        cv.setUint16(14, 0x21, true);
+        cv.setUint32(16, checksum, true);
+        cv.setUint32(20, payload.length, true);
+        cv.setUint32(24, rawBytes.length, true);
+        cv.setUint16(28, nameBytes.length, true);
+        cv.setUint16(30, 0, true);
+        cv.setUint16(32, 0, true);
+        cv.setUint16(34, 0, true);
+        cv.setUint16(36, 0, true);
+        cv.setUint32(38, 0, true);
+        cv.setUint32(42, offset, true);
+        centralHeader.set(nameBytes, 46);
+
+        centralParts.push(centralHeader);
+        offset += localHeader.length + payload.length;
+      }
+
+      const centralSize = centralParts.reduce((sum, b) => sum + b.length, 0);
+      const eocd = new Uint8Array(22);
+      const ev = new DataView(eocd.buffer);
+      ev.setUint32(0, 0x06054b50, true);
+      ev.setUint16(4, 0, true);
+      ev.setUint16(6, 0, true);
+      ev.setUint16(8, totalEntries, true);
+      ev.setUint16(10, totalEntries, true);
+      ev.setUint32(12, centralSize, true);
+      ev.setUint32(16, offset, true);
+      ev.setUint16(20, 0, true);
+
+      return new Blob([...localParts, ...centralParts, eocd], { type: 'application/zip' });
+    }
+
+    async function createZipArchive(zipName = 'paper-silhouettes-svg.zip') {
+      const folderName = zipName.replace(/\.zip$/i, '');
+      const usedNames = new Map();
+      const entries = [{ path: `${folderName}/`, isDir: true }];
+
       for (const item of state.items) {
         if (!item.svgString) warpAndTrace(item, false);
+        if (!item.svgString) continue;
+        const base = (item.fileName || 'paper-silhouette').replace(/[^a-zA-Z0-9_-]+/g, '-') || 'paper-silhouette';
+        const seen = usedNames.get(base) || 0;
+        usedNames.set(base, seen + 1);
+        const finalName = seen === 0 ? `${base}-silhouette.svg` : `${base}-${seen + 1}-silhouette.svg`;
+        entries.push({
+          path: `${folderName}/${finalName}`,
+          data: item.svgString,
+        });
       }
-      const files = state.items.filter(item => item.svgString).map(createSvgFile);
-      if (!files.length) {
-        showToast('No SVG files are available to share.', 'error');
+
+      const fileCount = entries.length - 1;
+      if (fileCount <= 0) return null;
+      const blob = await buildZipBlob(entries);
+      const file = new File([blob], zipName, { type: 'application/zip', lastModified: Date.now() });
+      return { blob, file, count: fileCount, folderName };
+    }
+
+    function triggerBlobDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    el.shareAllBtn.addEventListener('click', async () => {
+      if (!state.items.length || state.isBatchDownloading) return;
+      const archive = await createZipArchive('paper-silhouettes-svg.zip');
+      if (!archive) {
+        showToast('No SVG files are available to zip and share.', 'error');
         return;
       }
 
-      if (navigator.share && navigator.canShare && navigator.canShare({ files })) {
+      const canShareZip = !!(navigator.share && navigator.canShare && navigator.canShare({ files: [archive.file] }));
+      if (canShareZip) {
         try {
-          await navigator.share({ files, title: 'Silhouette SVGs', text: `${files.length} SVG file${files.length === 1 ? '' : 's'}` });
+          await navigator.share({
+            files: [archive.file],
+            title: archive.file.name,
+            text: `${archive.count} SVG silhouette${archive.count === 1 ? '' : 's'} in ${archive.folderName}/`
+          });
+          showToast(`Shared ${archive.file.name} (${archive.count} SVGs).`, 'success');
+          return;
         } catch (error) {
-          if (error?.name !== 'AbortError') {
-            showToast('Sharing multiple files is unavailable. Downloading all SVGs instead.', 'info');
-            el.downloadAllBtn.click();
-          }
+          if (error?.name === 'AbortError') return;
+          showToast('ZIP sharing was unavailable. Downloading the ZIP instead.', 'info');
         }
       } else {
-        showToast('This browser cannot share multiple files. Downloading all SVGs instead.', 'info');
-        el.downloadAllBtn.click();
+        showToast('This browser does not support sharing ZIP files. Downloading the ZIP instead.', 'info');
       }
+      triggerBlobDownload(archive.blob, archive.file.name);
     });
 
     el.downloadAllBtn.addEventListener('click', async () => {
@@ -1508,27 +2084,25 @@
       el.downloadAllBtn.disabled = true;
 
       try {
-        let count = 0;
-        for (const item of state.items) {
-          if (!item.svgString) {
-            warpAndTrace(item, false);
-          }
-          if (item.svgString) {
-            triggerSvgDownload(item);
-            count++;
-            await new Promise(res => setTimeout(res, 220));
-          }
+        const archive = await createZipArchive('paper-silhouettes-svg.zip');
+        if (!archive) {
+          showToast('No SVG files are available to zip.', 'error');
+          return;
         }
-        if (count > 0) {
-          showToast(`Downloaded ${count} SVG file${count === 1 ? '' : 's'}.`, 'success');
-        }
+        triggerBlobDownload(archive.blob, archive.file.name);
+        showToast(`Downloaded ${archive.file.name} (${archive.count} SVGs).`, 'success');
       } finally {
         state.isBatchDownloading = false;
         el.downloadAllBtn.disabled = state.items.length === 0;
       }
     });
-
-
+  </script>
+  <script>
+	if ('serviceWorker' in navigator) {
+	    window.addEventListener('load', () => {
+	    navigator.serviceWorker.register('./sw.js').catch(() => {});
+	  });
+	}
   </script>
 </body>
 </html>
