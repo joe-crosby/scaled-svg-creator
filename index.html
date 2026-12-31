@@ -634,7 +634,6 @@
       }
     }
 
-    el.takePhotoBtn.addEventListener('click', openCameraSession);
     el.cameraCaptureBtn.addEventListener('click', () => {
       const video = el.cameraVideo;
       if (!cameraSession.stream || !video.videoWidth || !video.videoHeight) return;
