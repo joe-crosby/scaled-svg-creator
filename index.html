@@ -1,0 +1,1500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Paper Crop &amp; Silhouette SVG Exporter</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+        }
+      }
+    };
+  </script>
+  <style>
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    canvas { touch-action: none; }
+    .checker-bg {
+      background-image:
+        linear-gradient(45deg, #e2e8f0 25%, transparent 25%),
+        linear-gradient(-45deg, #e2e8f0 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #e2e8f0 75%),
+        linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+    }
+    .dark .checker-bg {
+      background-image:
+        linear-gradient(45deg, #1e293b 25%, transparent 25%),
+        linear-gradient(-45deg, #1e293b 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #1e293b 75%),
+        linear-gradient(-45deg, transparent 75%, #1e293b 75%);
+    }
+    input[type="range"] { accent-color: #0284c7; }
+    .queue-scroll::-webkit-scrollbar { height: 6px; }
+    .queue-scroll::-webkit-scrollbar-track { background: transparent; }
+    .queue-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 9999px; }
+    .queue-scroll::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.7); }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-lg bg-sky-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 7V5a1 1 0 011-1h2M17 4h2a1 1 0 011 1v2M20 17v2a1 1 0 01-1 1h-2M7 20H5a1 1 0 01-1-1v-2" />
+            <rect x="7" y="7" width="10" height="10" rx="1.5" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-semibold tracking-tight truncate">Paper Crop &amp; Silhouette SVG Exporter</h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400 truncate">100% client-side • Zero installs • 96 DPI unitless SVG for Fusion &amp; Inkscape</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span class="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+          Local &amp; Private
+        </span>
+        <button id="themeToggle" type="button" aria-label="Toggle dark mode"
+          class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+          <svg id="themeIconSun" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"></path>
+          </svg>
+          <svg id="themeIconMoon" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div id="toastContainer" class="fixed top-20 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+
+  <!-- Continuous multi-photo camera session -->
+  <div id="cameraModal" class="hidden fixed inset-0 z-[60] bg-slate-950/90 p-3 sm:p-6">
+    <div class="mx-auto flex h-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 text-white shadow-2xl">
+      <div class="flex items-center justify-between gap-3 border-b border-slate-700 px-4 py-3">
+        <div>
+          <h2 class="text-sm font-semibold">Take Photos</h2>
+          <p id="cameraStatus" class="text-xs text-slate-400">Captures stay here until you add them.</p>
+        </div>
+        <button id="cameraCloseBtn" type="button" class="rounded-lg px-3 py-2 text-xs text-slate-300 hover:bg-slate-800">Close</button>
+      </div>
+      <div class="relative flex min-h-0 flex-1 items-center justify-center bg-black">
+        <video id="cameraVideo" class="max-h-full w-full object-contain" autoplay playsinline muted></video>
+        <div id="cameraUnavailable" class="hidden px-6 text-center text-sm text-slate-300">
+          Camera access is unavailable. Allow camera permission and use HTTPS (or localhost), then try again.
+        </div>
+      </div>
+      <div class="border-t border-slate-700 p-3 sm:p-4">
+        <div class="mb-3 flex items-center justify-between gap-2">
+          <p class="text-xs font-medium text-slate-300">Captured photos <span id="cameraCount">0</span></p>
+          <p id="cameraRetakeHint" class="text-[11px] text-amber-300"></p>
+        </div>
+        <div id="cameraThumbs" class="mb-3 flex min-h-0 gap-2 overflow-x-auto pb-2"></div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <button id="cameraCancelRetakeBtn" type="button" class="hidden rounded-lg border border-amber-500/60 px-3 py-2 text-xs text-amber-200">Cancel retake</button>
+          <div class="ml-auto flex flex-wrap items-center gap-2">
+            <button id="cameraCaptureBtn" type="button" class="rounded-xl bg-sky-600 px-5 py-3 text-sm font-semibold hover:bg-sky-500 disabled:opacity-40">Capture</button>
+            <button id="cameraAddBtn" type="button" disabled class="rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold hover:bg-emerald-500 disabled:opacity-40">Add Photos (0)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Step 1 -->
+    <section id="step1Section" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden transition-colors">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <span class="w-7 h-7 rounded-full bg-sky-600 text-white text-xs font-bold flex items-center justify-center">1</span>
+          <div>
+            <h2 class="text-sm sm:text-base font-semibold">Upload &amp; Crop Paper</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Import one or more JPG, PNG, or WebP photos. Drag the 4 corner handles onto the paper edges.</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <label for="fileInput" class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0-12l-4 4m4-4l4 4" />
+            </svg>
+            Add Photos
+          </label>
+          <input id="fileInput" type="file" multiple accept="image/jpeg,image/png,image/webp" class="hidden" />
+          <button id="takePhotoBtn" type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h3l1.5-2h7L17 7h3a1 1 0 011 1v11a1 1 0 01-1 1H4a1 1 0 01-1-1V8a1 1 0 011-1z"/>
+              <circle cx="12" cy="13" r="3.5"/>
+            </svg>
+            Take Photos
+          </button>
+          <input id="cameraInput" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" class="hidden" />
+          <button id="autoDetectBtn" type="button" disabled
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-sky-600 text-white hover:bg-sky-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+            Auto-Detect Paper
+          </button>
+          <button id="resetCornersBtn" type="button" disabled
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+            Reset Corners
+          </button>
+          <button id="removeCurrentBtn" type="button" disabled
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+            Remove Current
+          </button>
+          <button id="clearAllBtn" type="button" disabled
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-rose-200 dark:border-rose-900/60 text-rose-700 dark:text-rose-300 bg-rose-50/60 dark:bg-rose-950/30 hover:bg-rose-100 dark:hover:bg-rose-950/60 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+            Clear All
+          </button>
+        </div>
+      </div>
+
+      <div class="p-4 sm:p-5">
+        <div id="dropzone"
+          class="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-xl p-10 sm:p-14 text-center cursor-pointer hover:border-sky-500 hover:bg-sky-50/50 dark:hover:bg-sky-950/20 transition-colors select-none">
+          <div class="mx-auto w-12 h-12 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 dark:text-slate-400 mb-3 pointer-events-none">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+            </svg>
+          </div>
+          <p class="text-sm font-medium text-slate-800 dark:text-slate-200 pointer-events-none">Drag &amp; drop raster photos here, or click to browse</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 pointer-events-none">Accepts multiple JPG, PNG, WebP files (SVG files are rejected)</p>
+        </div>
+
+        <div id="cropArea" class="hidden space-y-3">
+          <!-- Image Queue / Thumbnail Strip -->
+          <div id="queuePanel" class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 p-2.5 sm:p-3 space-y-2 transition-colors">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">Image Queue</span>
+                <span id="queueCountBadge" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300">0 / 0</span>
+                <span class="hidden sm:inline text-[11px] text-slate-400 dark:text-slate-500">• Drop more photos here anytime</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button id="prevImgBtn" type="button" disabled
+                  class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                  </svg>
+                  Prev
+                </button>
+                <button id="nextImgBtn" type="button" disabled
+                  class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+                  Next
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div id="thumbnailStrip" class="queue-scroll flex items-center gap-2.5 overflow-x-auto pb-1"></div>
+          </div>
+
+          <div id="cropContainer" class="relative w-full flex justify-center bg-slate-100 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden p-2 sm:p-3 transition-colors">
+            <canvas id="cropCanvas" class="max-w-full max-h-[540px] w-auto h-auto rounded-lg cursor-crosshair shadow-sm"></canvas>
+            <div id="cropDropOverlay" class="pointer-events-none hidden absolute inset-0 rounded-xl border-2 border-dashed border-sky-500 bg-sky-500/10 backdrop-blur-[1px] flex items-center justify-center">
+              <div class="px-4 py-2.5 rounded-xl bg-white/95 dark:bg-slate-900/95 shadow-lg border border-sky-400 text-xs font-semibold text-sky-700 dark:text-sky-300">
+                Drop photos to add them to the queue
+              </div>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <span id="sourceInfo">Source: —</span>
+            <span>Tip: Drag the <strong class="text-sky-600 dark:text-sky-400">TL, TR, BR, BL</strong> handles directly onto the 4 corners of the paper.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Step 2 -->
+    <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <span class="w-7 h-7 rounded-full bg-sky-600 text-white text-xs font-bold flex items-center justify-center">2</span>
+          <div>
+            <h2 class="text-sm sm:text-base font-semibold">Adjust Silhouette &amp; Scale</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Live perspective-warped paper preview converted into a Potrace-style smoothed silhouette. Settings are saved per image.</p>
+          </div>
+        </div>
+        <button id="toggleWarpedView" type="button" disabled
+          class="px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+          View: Side-by-Side
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4" id="previewGrid">
+          <div id="warpedCard" class="flex flex-col rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden bg-slate-50 dark:bg-slate-950">
+            <div class="px-3 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800 flex justify-between">
+              <span>Cropped Paper (Warped)</span>
+              <span id="croppedPxLabel" class="font-mono text-slate-400">—</span>
+            </div>
+            <div class="flex-1 flex items-center justify-center p-3 min-h-[260px] checker-bg">
+              <canvas id="warpedCanvas" class="max-w-full max-h-[380px] w-auto h-auto shadow rounded bg-white"></canvas>
+            </div>
+          </div>
+
+          <div id="silhouetteCard" class="flex flex-col rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden bg-slate-50 dark:bg-slate-950">
+            <div class="px-3 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800 flex justify-between">
+              <span>Live Silhouette Preview</span>
+              <span id="silhouetteStatus" class="font-mono text-slate-400">—</span>
+            </div>
+            <div class="flex-1 flex items-center justify-center p-3 min-h-[260px] checker-bg">
+              <canvas id="silhouetteCanvas" class="max-w-full max-h-[380px] w-auto h-auto shadow rounded bg-white"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-4 flex flex-col justify-between gap-4 bg-slate-50 dark:bg-slate-950/60 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
+          <div class="space-y-4">
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="targetHeight" class="text-xs font-semibold text-slate-700 dark:text-slate-200">Target Height (inches)</label>
+                <span class="text-[11px] text-slate-500 dark:text-slate-400">Aspect locked</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <input id="targetHeight" type="number" step="0.1" min="0.5" max="100" value="11.0"
+                  class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+                <span class="text-xs font-medium text-slate-500 shrink-0">in</span>
+              </div>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5">
+                Computed Width: <strong id="computedWidthLabel" class="font-mono text-slate-800 dark:text-slate-200">—</strong> in
+              </p>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="thresholdSlider" class="text-xs font-semibold text-slate-700 dark:text-slate-200">Threshold</label>
+                <span id="thresholdVal" class="text-xs font-mono font-medium text-sky-600 dark:text-sky-400">128</span>
+              </div>
+              <input id="thresholdSlider" type="range" min="0" max="255" value="128" class="w-full cursor-pointer" />
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="blurSlider" class="text-xs font-semibold text-slate-700 dark:text-slate-200">Pre-Blur (anti-alias)</label>
+                <span class="text-xs font-mono font-medium text-sky-600 dark:text-sky-400"><span id="blurVal">1.2</span> px</span>
+              </div>
+              <input id="blurSlider" type="range" min="0" max="4" step="0.2" value="1.2" class="w-full cursor-pointer" />
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="smoothnessSlider" class="text-xs font-semibold text-slate-700 dark:text-slate-200">Curve Smoothness (RDP)</label>
+                <span class="text-xs font-mono font-medium text-sky-600 dark:text-sky-400"><span id="smoothnessVal">1.6</span> px</span>
+              </div>
+              <input id="smoothnessSlider" type="range" min="0.2" max="5" step="0.2" value="1.6" class="w-full cursor-pointer" />
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="cornerAngleSlider" class="text-xs font-semibold text-slate-700 dark:text-slate-200">Corner Guard</label>
+                <span class="text-xs font-mono font-medium text-sky-600 dark:text-sky-400"><span id="cornerAngleVal">55</span>°</span>
+              </div>
+              <input id="cornerAngleSlider" type="range" min="20" max="120" step="5" value="55" class="w-full cursor-pointer" />
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="edgeTrimSlider" class="text-xs font-semibold text-slate-700 dark:text-slate-200">Edge Trim</label>
+                <span class="text-xs font-mono font-medium text-sky-600 dark:text-sky-400"><span id="edgeTrimVal">3</span> px</span>
+              </div>
+              <input id="edgeTrimSlider" type="range" min="0" max="20" step="1" value="3" class="w-full cursor-pointer" />
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="despeckleSlider" class="text-xs font-semibold text-slate-700 dark:text-slate-200">Despeckle / Min Area</label>
+                <span class="text-xs font-mono font-medium text-sky-600 dark:text-sky-400"><span id="despeckleVal">60</span> px</span>
+              </div>
+              <input id="despeckleSlider" type="range" min="0" max="1500" step="10" value="60" class="w-full cursor-pointer" />
+            </div>
+
+            <label class="flex items-center gap-2.5 cursor-pointer select-none pt-1">
+              <input id="fillHolesCheck" type="checkbox" checked class="w-4 h-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500" />
+              <span class="text-xs font-medium text-slate-700 dark:text-slate-200">Fill Interior Holes <span class="text-slate-400 font-normal">(removes glare cutouts)</span></span>
+            </label>
+
+            <label class="flex items-center gap-2.5 cursor-pointer select-none">
+              <input id="invertCheck" type="checkbox" class="w-4 h-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500" />
+              <span class="text-xs font-medium text-slate-700 dark:text-slate-200">Invert Silhouette <span class="text-slate-400 font-normal">(light object on dark paper)</span></span>
+            </label>
+          </div>
+
+          <div class="pt-3 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400">
+            Non-paper background pixels are permanently discarded by the perspective warp before tracing.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Step 3 -->
+    <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <span class="w-7 h-7 rounded-full bg-sky-600 text-white text-xs font-bold flex items-center justify-center">3</span>
+          <div>
+            <h2 class="text-sm sm:text-base font-semibold">Export SVG</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Pure vector <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[11px]">&lt;path&gt;</code> output at 96 DPI unitless scale. Zero embedded images.</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="exportDimsBadge" class="text-xs font-mono px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+            — × — in (— × — units @ 96 DPI)
+          </span>
+          <button id="copySvgBtn" type="button" disabled
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+            Copy SVG Code
+          </button>
+          <button id="downloadSvgBtn" type="button" disabled
+            class="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed shadow-sm transition-colors">
+            Download SVG
+          </button>
+          <button id="shareSvgBtn" type="button" disabled
+            class="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg border border-sky-300 dark:border-sky-700 text-sky-700 dark:text-sky-300 bg-white dark:bg-slate-800 hover:bg-sky-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+            Share SVG
+          </button>
+          <button id="downloadAllBtn" type="button" disabled
+            class="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg bg-sky-600 text-white hover:bg-sky-700 disabled:opacity-40 disabled:cursor-not-allowed shadow-sm transition-colors">
+            Download All SVGs
+          </button>
+        </div>
+      </div>
+
+      <div class="p-4 sm:p-5 grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3">
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">Cropped Size</p>
+          <p id="statCroppedPx" class="text-sm font-semibold font-mono mt-0.5">—</p>
+        </div>
+        <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3">
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">Final SVG (W × H)</p>
+          <p id="statInches" class="text-sm font-semibold font-mono mt-0.5">—</p>
+        </div>
+        <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3">
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">Vector Contours</p>
+          <p id="statPaths" class="text-sm font-semibold font-mono mt-0.5">—</p>
+        </div>
+        <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3">
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">Simplified Nodes</p>
+          <p id="statNodes" class="text-sm font-semibold font-mono mt-0.5">—</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const MAX_WARP_DIM = 900;
+    const DPI_UNITLESS = 96;
+
+    const DEFAULT_SETTINGS = {
+      targetHeight: 11.0,
+      threshold: 128,
+      blur: 1.2,
+      smoothness: 1.6,
+      cornerAngle: 55,
+      edgeTrim: 3,
+      despeckle: 60,
+      fillHoles: true,
+      invert: false,
+    };
+
+    const state = {
+      items: [],
+      activeIndex: -1,
+      draggingIdx: -1,
+      sideBySide: true,
+      dragCounter: 0,
+      warpTimer: null,
+      nextId: 1,
+      isBatchDownloading: false,
+    };
+
+    const el = Object.fromEntries([
+       'themeToggle', 'toastContainer', 'step1Section', 'fileInput', 'cameraInput', 'takePhotoBtn', 'dropzone', 'cropArea',
+      'cameraModal', 'cameraVideo', 'cameraUnavailable', 'cameraStatus', 'cameraCount', 'cameraThumbs',
+      'cameraRetakeHint', 'cameraCancelRetakeBtn', 'cameraCaptureBtn', 'cameraAddBtn', 'cameraCloseBtn',
+      'queuePanel', 'queueCountBadge', 'prevImgBtn', 'nextImgBtn', 'thumbnailStrip',
+      'cropContainer', 'cropDropOverlay', 'cropCanvas', 'sourceInfo', 'autoDetectBtn',
+      'resetCornersBtn', 'removeCurrentBtn', 'clearAllBtn', 'warpedCanvas', 'silhouetteCanvas',
+      'warpedCard', 'previewGrid', 'toggleWarpedView', 'croppedPxLabel', 'silhouetteStatus',
+      'targetHeight', 'computedWidthLabel', 'thresholdSlider', 'thresholdVal', 'blurSlider',
+      'blurVal', 'smoothnessSlider', 'smoothnessVal', 'cornerAngleSlider', 'cornerAngleVal',
+      'edgeTrimSlider', 'edgeTrimVal', 'despeckleSlider', 'despeckleVal', 'fillHolesCheck',
+      'invertCheck', 'downloadSvgBtn', 'shareSvgBtn', 'downloadAllBtn', 'copySvgBtn', 'statCroppedPx',
+      'statInches', 'statPaths', 'statNodes', 'exportDimsBadge'
+    ].map(id => [id, document.getElementById(id)]));
+
+    const cropCtx = el.cropCanvas.getContext('2d');
+    const warpedCtx = el.warpedCanvas.getContext('2d', { willReadFrequently: true });
+    const silCtx = el.silhouetteCanvas.getContext('2d');
+
+    const getActiveItem = () => (state.activeIndex >= 0 && state.activeIndex < state.items.length)
+      ? state.items[state.activeIndex]
+      : null;
+
+    const showToast = (msg, type = 'info') => {
+      const cls = type === 'error' ? 'bg-rose-600 border-rose-500'
+        : type === 'success' ? 'bg-emerald-600 border-emerald-500'
+        : 'bg-slate-900 border-slate-700 dark:bg-slate-800';
+      const div = document.createElement('div');
+      div.className = `pointer-events-auto text-xs font-medium text-white px-4 py-3 rounded-xl border shadow-lg ${cls}`;
+      div.textContent = msg;
+      el.toastContainer.appendChild(div);
+      setTimeout(() => div.remove(), 3200);
+    };
+
+    el.themeToggle.addEventListener('click', () => document.documentElement.classList.toggle('dark'));
+    el.toggleWarpedView.addEventListener('click', () => {
+      state.sideBySide = !state.sideBySide;
+      el.warpedCard.classList.toggle('hidden', !state.sideBySide);
+      el.previewGrid.classList.toggle('sm:grid-cols-2', state.sideBySide);
+      el.toggleWarpedView.textContent = state.sideBySide ? 'View: Side-by-Side' : 'View: Silhouette Only';
+    });
+
+    // Global drag & drop prevention
+    ['dragenter', 'dragover', 'drop'].forEach(evt => {
+      window.addEventListener(evt, e => { e.preventDefault(); e.stopPropagation(); }, false);
+    });
+
+    const setDropActive = on => {
+      el.dropzone.classList.toggle('border-sky-500', on);
+      el.dropzone.classList.toggle('bg-sky-50/70', on);
+      el.dropzone.classList.toggle('dark:bg-sky-950/30', on);
+      el.cropDropOverlay.classList.toggle('hidden', !(on && state.items.length > 0));
+      el.queuePanel.classList.toggle('border-sky-500', on && state.items.length > 0);
+    };
+
+    el.dropzone.addEventListener('click', () => el.fileInput.click());
+
+    el.step1Section.addEventListener('dragenter', e => {
+      e.preventDefault();
+      if (e.relatedTarget && el.step1Section.contains(e.relatedTarget)) return;
+      state.dragCounter++;
+      setDropActive(true);
+    });
+    el.step1Section.addEventListener('dragover', e => {
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+    });
+    el.step1Section.addEventListener('dragleave', e => {
+      e.preventDefault();
+      if (e.relatedTarget && el.step1Section.contains(e.relatedTarget)) return;
+      state.dragCounter = Math.max(0, state.dragCounter - 1);
+      if (!state.dragCounter) setDropActive(false);
+    });
+    el.step1Section.addEventListener('drop', e => {
+      e.preventDefault();
+      state.dragCounter = 0;
+      setDropActive(false);
+      if (e.dataTransfer?.files?.length) {
+        handleFiles(e.dataTransfer.files);
+      }
+    });
+
+    el.fileInput.addEventListener('change', e => {
+      if (e.target.files?.length) {
+        handleFiles(e.target.files);
+      }
+      e.target.value = '';
+    });
+
+    // Camera captures use the same intake path as uploaded and dropped images.
+    // A single live camera session supports repeated captures and per-photo retakes.
+    const cameraSession = { stream: null, captures: [], retakeIndex: -1 };
+
+    function stopCameraSession() {
+      if (cameraSession.stream) {
+        cameraSession.stream.getTracks().forEach(track => track.stop());
+        cameraSession.stream = null;
+      }
+      el.cameraVideo.srcObject = null;
+    }
+
+    function renderCameraCaptures() {
+      el.cameraThumbs.replaceChildren();
+      el.cameraCount.textContent = String(cameraSession.captures.length);
+      el.cameraAddBtn.textContent = `Add Photos (${cameraSession.captures.length})`;
+      el.cameraAddBtn.disabled = cameraSession.captures.length === 0;
+      const retaking = cameraSession.retakeIndex >= 0;
+      el.cameraRetakeHint.textContent = retaking
+        ? `Next capture replaces photo ${cameraSession.retakeIndex + 1}.`
+        : 'Select Retake on any thumbnail to replace that photo.';
+      el.cameraCancelRetakeBtn.classList.toggle('hidden', !retaking);
+
+      cameraSession.captures.forEach((capture, index) => {
+        const card = document.createElement('div');
+        card.className = `relative w-24 shrink-0 overflow-hidden rounded-lg border ${retaking && cameraSession.retakeIndex === index ? 'border-amber-400 ring-2 ring-amber-400/40' : 'border-slate-700'} bg-slate-800`;
+        const img = document.createElement('img');
+        img.src = capture.url;
+        img.alt = `Captured photo ${index + 1}`;
+        img.className = 'h-16 w-full object-cover';
+        const caption = document.createElement('div');
+        caption.className = 'px-1.5 pt-1 text-[10px] text-slate-300';
+        caption.textContent = `Photo ${index + 1}`;
+        const actions = document.createElement('div');
+        actions.className = 'flex gap-1 p-1';
+        const retake = document.createElement('button');
+        retake.type = 'button';
+        retake.textContent = 'Retake';
+        retake.className = 'flex-1 rounded bg-slate-700 px-1 py-1 text-[10px] hover:bg-slate-600';
+        retake.addEventListener('click', () => {
+          cameraSession.retakeIndex = index;
+          renderCameraCaptures();
+        });
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.textContent = '×';
+        remove.title = 'Remove photo';
+        remove.className = 'rounded bg-slate-700 px-2 py-1 text-[10px] hover:bg-rose-700';
+        remove.addEventListener('click', () => {
+          URL.revokeObjectURL(capture.url);
+          cameraSession.captures.splice(index, 1);
+          if (cameraSession.retakeIndex === index) cameraSession.retakeIndex = -1;
+          else if (cameraSession.retakeIndex > index) cameraSession.retakeIndex--;
+          renderCameraCaptures();
+        });
+        actions.append(retake, remove);
+        card.append(img, caption, actions);
+        el.cameraThumbs.append(card);
+      });
+    }
+
+    async function openCameraSession() {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        showToast('Live camera capture is not available in this browser. Use Add Photos instead.', 'error');
+        return;
+      }
+      cameraSession.captures.forEach(c => URL.revokeObjectURL(c.url));
+      cameraSession.captures = [];
+      cameraSession.retakeIndex = -1;
+      renderCameraCaptures();
+      el.cameraModal.classList.remove('hidden');
+      el.cameraUnavailable.classList.add('hidden');
+      el.cameraVideo.classList.remove('hidden');
+      el.cameraCaptureBtn.disabled = true;
+      el.cameraStatus.textContent = 'Starting camera…';
+      try {
+        cameraSession.stream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+        });
+        el.cameraVideo.srcObject = cameraSession.stream;
+        await el.cameraVideo.play();
+        el.cameraCaptureBtn.disabled = false;
+        el.cameraStatus.textContent = 'Camera ready. Capture as many photos as you need.';
+      } catch (error) {
+        stopCameraSession();
+        el.cameraVideo.classList.add('hidden');
+        el.cameraUnavailable.classList.remove('hidden');
+        el.cameraStatus.textContent = 'Could not start the camera.';
+        showToast(error?.name === 'NotAllowedError'
+          ? 'Camera permission was denied. Allow camera access in your browser settings.'
+          : 'Could not access the camera. Check browser permissions and try again.', 'error');
+      }
+    }
+
+    el.takePhotoBtn.addEventListener('click', openCameraSession);
+    el.cameraCaptureBtn.addEventListener('click', () => {
+      const video = el.cameraVideo;
+      if (!cameraSession.stream || !video.videoWidth || !video.videoHeight) return;
+      const canvas = document.createElement('canvas');
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob(blob => {
+        if (!blob) {
+          showToast('Could not capture that photo. Please try again.', 'error');
+          return;
+        }
+        const url = URL.createObjectURL(blob);
+        const capture = { blob, url };
+        if (cameraSession.retakeIndex >= 0) {
+          const index = cameraSession.retakeIndex;
+          URL.revokeObjectURL(cameraSession.captures[index].url);
+          cameraSession.captures[index] = capture;
+          cameraSession.retakeIndex = -1;
+        } else {
+          cameraSession.captures.push(capture);
+        }
+        renderCameraCaptures();
+      }, 'image/jpeg', 0.94);
+    });
+    el.cameraCancelRetakeBtn.addEventListener('click', () => {
+      cameraSession.retakeIndex = -1;
+      renderCameraCaptures();
+    });
+    function discardCameraCaptures() {
+      cameraSession.captures.forEach(c => URL.revokeObjectURL(c.url));
+      cameraSession.captures = [];
+      cameraSession.retakeIndex = -1;
+      renderCameraCaptures();
+    }
+
+    el.cameraCloseBtn.addEventListener('click', () => {
+      stopCameraSession();
+      discardCameraCaptures();
+      el.cameraModal.classList.add('hidden');
+    });
+    el.cameraAddBtn.addEventListener('click', async () => {
+      const files = cameraSession.captures.map((capture, index) =>
+        new File([capture.blob], `camera-photo-${Date.now()}-${index + 1}.jpg`, { type: 'image/jpeg' }));
+      stopCameraSession();
+      el.cameraModal.classList.add('hidden');
+      cameraSession.captures.forEach(c => URL.revokeObjectURL(c.url));
+      cameraSession.captures = [];
+      cameraSession.retakeIndex = -1;
+      renderCameraCaptures();
+      await handleFiles(files);
+    });
+    el.cameraModal.addEventListener('click', event => {
+      if (event.target === el.cameraModal) {
+        stopCameraSession();
+        discardCameraCaptures();
+        el.cameraModal.classList.add('hidden');
+      }
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !el.cameraModal.classList.contains('hidden')) {
+        stopCameraSession();
+        discardCameraCaptures();
+        el.cameraModal.classList.add('hidden');
+      }
+    });
+
+    function loadSingleFile(file) {
+      return new Promise(resolve => {
+        const name = (file.name || '').toLowerCase();
+        const mime = (file.type || '').toLowerCase();
+        if (mime === 'image/svg+xml' || name.endsWith('.svg')) {
+          showToast(`Skipped "${file.name}": SVG files are not accepted.`, 'error');
+          return resolve(null);
+        }
+        if (!/^image\/(jpe?g|png|webp|bmp)$/.test(mime) && !/\.(jpe?g|png|webp|bmp)$/.test(name)) {
+          showToast(`Skipped "${file.name}": Unsupported image format.`, 'error');
+          return resolve(null);
+        }
+
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          const item = {
+            id: state.nextId++,
+            fileName: (file.name || 'paper-silhouette').replace(/\.[^/.]+$/, ''),
+            originalName: file.name || 'paper-silhouette',
+            objectUrl: url,
+            image: img,
+            imgW: img.naturalWidth,
+            imgH: img.naturalHeight,
+            corners: defaultCornersFor(img.naturalWidth, img.naturalHeight),
+            settings: { ...DEFAULT_SETTINGS },
+            svgString: '',
+            stats: null,
+          };
+          item.corners = detectPaperCorners(item);
+          resolve(item);
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          showToast(`Could not decode "${file.name}".`, 'error');
+          resolve(null);
+        };
+        img.src = url;
+      });
+    }
+
+    async function handleFiles(fileList) {
+      const files = Array.from(fileList || []);
+      if (!files.length) return;
+
+      const wasEmpty = state.items.length === 0;
+      const loaded = await Promise.all(files.map(loadSingleFile));
+      const valid = loaded.filter(Boolean);
+      if (!valid.length) return;
+
+      const firstNewIndex = state.items.length;
+      state.items.push(...valid);
+
+      if (wasEmpty) {
+        selectItem(0);
+      } else {
+        selectItem(firstNewIndex);
+      }
+
+      updateControlsEnabled();
+      renderQueue();
+      showToast(
+        valid.length === 1
+          ? `Added "${valid[0].originalName}" to queue.`
+          : `Added ${valid.length} photos to queue.`,
+        'success'
+      );
+    }
+
+    function updateControlsEnabled() {
+      const hasItems = state.items.length > 0;
+      el.dropzone.classList.toggle('hidden', hasItems);
+      el.cropArea.classList.toggle('hidden', !hasItems);
+
+      [
+        el.autoDetectBtn, el.resetCornersBtn, el.removeCurrentBtn, el.clearAllBtn,
+        el.toggleWarpedView, el.downloadSvgBtn, el.shareSvgBtn, el.downloadAllBtn, el.copySvgBtn
+      ].forEach(b => b.disabled = !hasItems);
+
+      el.prevImgBtn.disabled = !hasItems || state.activeIndex <= 0;
+      el.nextImgBtn.disabled = !hasItems || state.activeIndex >= state.items.length - 1;
+      el.queueCountBadge.textContent = hasItems ? `${state.activeIndex + 1} / ${state.items.length}` : '0 / 0';
+    }
+
+    function resetStatsUI() {
+      el.sourceInfo.textContent = 'Source: —';
+      el.croppedPxLabel.textContent = '—';
+      el.silhouetteStatus.textContent = '—';
+      el.computedWidthLabel.textContent = '—';
+      el.statCroppedPx.textContent = '—';
+      el.statInches.textContent = '—';
+      el.statPaths.textContent = '—';
+      el.statNodes.textContent = '—';
+      el.exportDimsBadge.textContent = '— × — in (— × — units @ 96 DPI)';
+      cropCtx.clearRect(0, 0, el.cropCanvas.width, el.cropCanvas.height);
+      warpedCtx.clearRect(0, 0, el.warpedCanvas.width, el.warpedCanvas.height);
+      silCtx.clearRect(0, 0, el.silhouetteCanvas.width, el.silhouetteCanvas.height);
+    }
+
+    function applySettingsToUI(settings) {
+      el.targetHeight.value = settings.targetHeight;
+      el.thresholdSlider.value = settings.threshold;
+      el.thresholdVal.textContent = settings.threshold;
+      el.blurSlider.value = settings.blur;
+      el.blurVal.textContent = settings.blur;
+      el.smoothnessSlider.value = settings.smoothness;
+      el.smoothnessVal.textContent = settings.smoothness;
+      el.cornerAngleSlider.value = settings.cornerAngle;
+      el.cornerAngleVal.textContent = settings.cornerAngle;
+      el.edgeTrimSlider.value = settings.edgeTrim;
+      el.edgeTrimVal.textContent = settings.edgeTrim;
+      el.despeckleSlider.value = settings.despeckle;
+      el.despeckleVal.textContent = settings.despeckle;
+      el.fillHolesCheck.checked = settings.fillHoles;
+      el.invertCheck.checked = settings.invert;
+    }
+
+    function readSettingsFromUI() {
+      return {
+        targetHeight: Math.max(0.5, parseFloat(el.targetHeight.value) || 11.0),
+        threshold: +el.thresholdSlider.value,
+        blur: +el.blurSlider.value,
+        smoothness: +el.smoothnessSlider.value,
+        cornerAngle: +el.cornerAngleSlider.value,
+        edgeTrim: +el.edgeTrimSlider.value,
+        despeckle: +el.despeckleSlider.value,
+        fillHoles: !!el.fillHolesCheck.checked,
+        invert: !!el.invertCheck.checked,
+      };
+    }
+
+    function renderQueue() {
+      el.thumbnailStrip.innerHTML = '';
+      state.items.forEach((item, idx) => {
+        const isActive = idx === state.activeIndex;
+        const card = document.createElement('div');
+        card.className = [
+          'group relative shrink-0 w-24 rounded-lg border p-1.5 cursor-pointer transition-all select-none',
+          isActive
+            ? 'border-sky-500 ring-2 ring-sky-500/70 bg-white dark:bg-slate-900 shadow-sm'
+            : 'border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/60 hover:border-sky-300 dark:hover:border-sky-700'
+        ].join(' ');
+        card.title = item.originalName;
+        card.addEventListener('click', () => selectItem(idx));
+
+        const thumbWrap = document.createElement('div');
+        thumbWrap.className = 'w-full h-14 rounded-md overflow-hidden bg-slate-100 dark:bg-slate-800 flex items-center justify-center';
+        const img = document.createElement('img');
+        img.src = item.objectUrl;
+        img.alt = item.originalName;
+        img.className = 'w-full h-full object-cover pointer-events-none';
+        thumbWrap.appendChild(img);
+
+        const label = document.createElement('p');
+        label.className = `mt-1 text-[10px] font-medium truncate text-center ${isActive ? 'text-sky-700 dark:text-sky-300' : 'text-slate-600 dark:text-slate-300'}`;
+        label.textContent = item.fileName;
+
+        const rmBtn = document.createElement('button');
+        rmBtn.type = 'button';
+        rmBtn.setAttribute('aria-label', `Remove ${item.originalName}`);
+        rmBtn.className = 'absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-slate-800/90 dark:bg-slate-700 text-white hover:bg-rose-600 flex items-center justify-center text-xs leading-none shadow transition-colors';
+        rmBtn.innerHTML = '&times;';
+        rmBtn.addEventListener('click', e => {
+          e.stopPropagation();
+          removeItemAt(idx);
+        });
+
+        card.appendChild(thumbWrap);
+        card.appendChild(label);
+        card.appendChild(rmBtn);
+        el.thumbnailStrip.appendChild(card);
+
+        if (isActive) {
+          requestAnimationFrame(() => card.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' }));
+        }
+      });
+    }
+
+    function selectItem(idx) {
+      if (idx < 0 || idx >= state.items.length) return;
+      clearTimeout(state.warpTimer);
+      state.activeIndex = idx;
+      const item = state.items[idx];
+
+      el.cropCanvas.width = item.imgW;
+      el.cropCanvas.height = item.imgH;
+      el.sourceInfo.textContent = `Source: ${item.originalName} (${item.imgW} × ${item.imgH} px)`;
+
+      applySettingsToUI(item.settings);
+      updateControlsEnabled();
+      renderQueue();
+      drawCropOverlay();
+      warpAndTrace(item, true);
+    }
+
+    function removeItemAt(idx) {
+      if (idx < 0 || idx >= state.items.length) return;
+      const [removed] = state.items.splice(idx, 1);
+      if (removed?.objectUrl) URL.revokeObjectURL(removed.objectUrl);
+
+      if (state.items.length === 0) {
+        clearTimeout(state.warpTimer);
+        state.activeIndex = -1;
+        updateControlsEnabled();
+        renderQueue();
+        resetStatsUI();
+        return;
+      }
+
+      if (idx < state.activeIndex) {
+        state.activeIndex -= 1;
+      } else if (idx === state.activeIndex) {
+        state.activeIndex = Math.min(idx, state.items.length - 1);
+      }
+      selectItem(state.activeIndex);
+    }
+
+    el.prevImgBtn.addEventListener('click', () => {
+      if (state.activeIndex > 0) selectItem(state.activeIndex - 1);
+    });
+    el.nextImgBtn.addEventListener('click', () => {
+      if (state.activeIndex < state.items.length - 1) selectItem(state.activeIndex + 1);
+    });
+    el.removeCurrentBtn.addEventListener('click', () => {
+      if (state.activeIndex >= 0) removeItemAt(state.activeIndex);
+    });
+    el.clearAllBtn.addEventListener('click', () => {
+      clearTimeout(state.warpTimer);
+      state.items.forEach(it => { if (it.objectUrl) URL.revokeObjectURL(it.objectUrl); });
+      state.items = [];
+      state.activeIndex = -1;
+      updateControlsEnabled();
+      renderQueue();
+      resetStatsUI();
+    });
+
+    function defaultCornersFor(imgW, imgH) {
+      const mx = imgW * 0.06, my = imgH * 0.06;
+      return [
+        { x: mx, y: my },
+        { x: imgW - mx, y: my },
+        { x: imgW - mx, y: imgH - my },
+        { x: mx, y: imgH - my },
+      ];
+    }
+
+    function resetCorners(notify = false) {
+      const item = getActiveItem();
+      if (!item) return;
+      item.corners = defaultCornersFor(item.imgW, item.imgH);
+      drawCropOverlay();
+      scheduleWarp();
+      if (notify) showToast('Corners reset.');
+    }
+
+    // Improved adaptive paper detector (handles shadows & skewed sheets better than raw lum > 110)
+    function detectPaperCorners(item) {
+      const sw = 240;
+      const sh = Math.max(1, Math.round((item.imgH / item.imgW) * sw));
+      const tmp = document.createElement('canvas');
+      tmp.width = sw; tmp.height = sh;
+      const tctx = tmp.getContext('2d');
+      tctx.drawImage(item.image, 0, 0, sw, sh);
+      const d = tctx.getImageData(0, 0, sw, sh).data;
+
+      const lum = new Float32Array(sw * sh);
+      const borderSamples = [];
+      for (let y = 0; y < sh; y++) {
+        for (let x = 0; x < sw; x++) {
+          const i = (y * sw + x) * 4;
+          const v = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+          lum[y * sw + x] = v;
+          if (x < 6 || y < 6 || x >= sw - 6 || y >= sh - 6) borderSamples.push(v);
+        }
+      }
+      borderSamples.sort((a, b) => a - b);
+      const bgLum = borderSamples[Math.floor(borderSamples.length * 0.5)] || 80;
+      const cutoff = Math.max(115, Math.min(220, bgLum + 38));
+
+      const mask = new Uint8Array(sw * sh);
+      for (let i = 0; i < sw * sh; i++) mask[i] = lum[i] >= cutoff ? 1 : 0;
+
+      // Largest connected component (the paper sheet)
+      const vis = new Uint8Array(sw * sh);
+      const q = new Int32Array(sw * sh);
+      let bestPts = [];
+      for (let i = 0; i < sw * sh; i++) {
+        if (!mask[i] || vis[i]) continue;
+        let head = 0, tail = 0;
+        vis[i] = 1; q[tail++] = i;
+        while (head < tail) {
+          const idx = q[head++], x = idx % sw, y = (idx - x) / sw;
+          for (const n of [x > 0 ? idx - 1 : -1, x < sw - 1 ? idx + 1 : -1, y > 0 ? idx - sw : -1, y < sh - 1 ? idx + sw : -1]) {
+            if (n !== -1 && mask[n] && !vis[n]) { vis[n] = 1; q[tail++] = n; }
+          }
+        }
+        if (tail > bestPts.length) {
+          bestPts = [];
+          for (let k = 0; k < tail; k++) {
+            const idx = q[k];
+            bestPts.push({ x: idx % sw, y: (idx - (idx % sw)) / sw });
+          }
+        }
+      }
+
+      if (bestPts.length < sw * sh * 0.12) {
+        return defaultCornersFor(item.imgW, item.imgH);
+      }
+
+      // Extreme-projection corners for quadrilateral fit
+      const pickExtreme = fn => bestPts.reduce((a, b) => (fn(b) > fn(a) ? b : a), bestPts[0]);
+      const tl = pickExtreme(p => -(p.x + p.y));
+      const tr = pickExtreme(p => p.x - p.y);
+      const br = pickExtreme(p => p.x + p.y);
+      const bl = pickExtreme(p => p.y - p.x);
+
+      const sx = item.imgW / sw, sy = item.imgH / sh;
+      return [
+        { x: tl.x * sx, y: tl.y * sy },
+        { x: tr.x * sx, y: tr.y * sy },
+        { x: br.x * sx, y: br.y * sy },
+        { x: bl.x * sx, y: bl.y * sy },
+      ];
+    }
+
+    function autoDetectPaper(silent = false) {
+      const item = getActiveItem();
+      if (!item) return;
+      item.corners = detectPaperCorners(item);
+      drawCropOverlay();
+      scheduleWarp();
+      if (!silent) showToast('Auto-detected paper corners.', 'success');
+    }
+
+    el.autoDetectBtn.addEventListener('click', () => autoDetectPaper(false));
+    el.resetCornersBtn.addEventListener('click', () => resetCorners(true));
+
+    const canvasPt = e => {
+      const item = getActiveItem();
+      if (!item) return { x: 0, y: 0 };
+      const r = el.cropCanvas.getBoundingClientRect();
+      const cx = e.touches?.[0]?.clientX ?? e.clientX;
+      const cy = e.touches?.[0]?.clientY ?? e.clientY;
+      return {
+        x: Math.max(0, Math.min(item.imgW, ((cx - r.left) / Math.max(1, r.width)) * item.imgW)),
+        y: Math.max(0, Math.min(item.imgH, ((cy - r.top) / Math.max(1, r.height)) * item.imgH)),
+      };
+    };
+
+    function getDisplayScale() {
+      const rect = el.cropCanvas.getBoundingClientRect();
+      if (!rect.width || !el.cropCanvas.width) return 1;
+      return el.cropCanvas.width / rect.width;
+    }
+
+    function drawCropOverlay() {
+      const item = getActiveItem();
+      if (!item || item.corners.length !== 4) return;
+      const w = el.cropCanvas.width;
+      const h = el.cropCanvas.height;
+      cropCtx.clearRect(0, 0, w, h);
+      cropCtx.drawImage(item.image, 0, 0, w, h);
+
+      // Darken everything outside the selected paper polygon.
+      cropCtx.save();
+      cropCtx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+      cropCtx.beginPath();
+      cropCtx.rect(0, 0, w, h);
+      cropCtx.moveTo(item.corners[0].x, item.corners[0].y);
+      for (let i = 1; i < 4; i++) cropCtx.lineTo(item.corners[i].x, item.corners[i].y);
+      cropCtx.closePath();
+      cropCtx.fill('evenodd');
+      cropCtx.restore();
+
+      const scale = getDisplayScale();
+      cropCtx.save();
+      cropCtx.strokeStyle = '#0ea5e9';
+      cropCtx.lineWidth = Math.max(2, 2.5 * scale);
+      cropCtx.beginPath();
+      cropCtx.moveTo(item.corners[0].x, item.corners[0].y);
+      for (let i = 1; i < 4; i++) cropCtx.lineTo(item.corners[i].x, item.corners[i].y);
+      cropCtx.closePath();
+      cropCtx.stroke();
+      cropCtx.restore();
+
+      const labels = ['TL', 'TR', 'BR', 'BL'];
+      const r = Math.max(10, 14 * scale);
+      item.corners.forEach((pt, idx) => {
+        cropCtx.save();
+        cropCtx.beginPath();
+        cropCtx.arc(pt.x, pt.y, r, 0, Math.PI * 2);
+        cropCtx.fillStyle = state.draggingIdx === idx ? '#0284c7' : '#ffffff';
+        cropCtx.fill();
+        cropCtx.lineWidth = Math.max(2, 2.5 * scale);
+        cropCtx.strokeStyle = '#0284c7';
+        cropCtx.stroke();
+
+        cropCtx.fillStyle = state.draggingIdx === idx ? '#ffffff' : '#0f172a';
+        cropCtx.font = `bold ${Math.max(10, Math.round(11 * scale))}px Inter, sans-serif`;
+        cropCtx.textAlign = 'center';
+        cropCtx.textBaseline = 'middle';
+        cropCtx.fillText(labels[idx], pt.x, pt.y);
+        cropCtx.restore();
+      });
+    }
+
+    el.cropCanvas.addEventListener('pointerdown', e => {
+      const item = getActiveItem();
+      if (!item) return;
+      const pt = canvasPt(e), hit = Math.max(24, item.imgW * 0.03);
+      let best = -1, bestD = Infinity;
+      item.corners.forEach((c, i) => {
+        const d = Math.hypot(c.x - pt.x, c.y - pt.y);
+        if (d < hit && d < bestD) { best = i; bestD = d; }
+      });
+      if (best !== -1) {
+        state.draggingIdx = best;
+        el.cropCanvas.setPointerCapture(e.pointerId);
+        drawCropOverlay();
+      }
+    });
+    el.cropCanvas.addEventListener('pointermove', e => {
+      const item = getActiveItem();
+      if (!item || state.draggingIdx === -1) return;
+      item.corners[state.draggingIdx] = canvasPt(e);
+      drawCropOverlay();
+      scheduleWarp();
+    });
+    const endDrag = e => {
+      const item = getActiveItem();
+      if (state.draggingIdx !== -1) {
+        state.draggingIdx = -1;
+        if (e && el.cropCanvas.hasPointerCapture(e.pointerId)) el.cropCanvas.releasePointerCapture(e.pointerId);
+        drawCropOverlay();
+        if (item) warpAndTrace(item, true);
+      }
+    };
+    el.cropCanvas.addEventListener('pointerup', endDrag);
+    el.cropCanvas.addEventListener('pointercancel', endDrag);
+
+    const scheduleWarp = () => {
+      clearTimeout(state.warpTimer);
+      state.warpTimer = setTimeout(() => {
+        const item = getActiveItem();
+        if (item) warpAndTrace(item, true);
+      }, 60);
+    };
+
+    function solveHomography(src, dst) {
+      const M = [];
+      for (let i = 0; i < 4; i++) {
+        const { x: sx, y: sy } = src[i], { x: dx, y: dy } = dst[i];
+        M.push([dx, dy, 1, 0, 0, 0, -sx * dx, -sx * dy, sx]);
+        M.push([0, 0, 0, dx, dy, 1, -sy * dx, -sy * dy, sy]);
+      }
+      for (let col = 0; col < 8; col++) {
+        let piv = col;
+        for (let r = col + 1; r < 8; r++) if (Math.abs(M[r][col]) > Math.abs(M[piv][col])) piv = r;
+        [M[col], M[piv]] = [M[piv], M[col]];
+        if (Math.abs(M[col][col]) < 1e-10) return null;
+        for (let r = col + 1; r < 8; r++) {
+          const f = M[r][col] / M[col][col];
+          for (let c = col; c <= 8; c++) M[r][c] -= f * M[col][c];
+        }
+      }
+      const h = new Array(8);
+      for (let r = 7; r >= 0; r--) {
+        let s = M[r][8];
+        for (let c = r + 1; c < 8; c++) s -= M[r][c] * h[c];
+        h[r] = s / M[r][r];
+      }
+      return [...h, 1];
+    }
+
+    function boxBlurGray(gray, w, h, radius) {
+      const r = Math.max(0, Math.round(radius));
+      if (!r) return gray.slice();
+      const tmp = new Float32Array(w * h), out = new Float32Array(w * h), win = r * 2 + 1;
+      for (let y = 0; y < h; y++) {
+        let sum = 0;
+        for (let i = -r; i <= r; i++) sum += gray[y * w + Math.min(w - 1, Math.max(0, i))];
+        for (let x = 0; x < w; x++) {
+          tmp[y * w + x] = sum / win;
+          sum += gray[y * w + Math.min(w - 1, x + r + 1)] - gray[y * w + Math.max(0, x - r)];
+        }
+      }
+      for (let x = 0; x < w; x++) {
+        let sum = 0;
+        for (let i = -r; i <= r; i++) sum += tmp[Math.min(h - 1, Math.max(0, i)) * w + x];
+        for (let y = 0; y < h; y++) {
+          out[y * w + x] = sum / win;
+          sum += tmp[Math.min(h - 1, y + r + 1) * w + x] - tmp[Math.max(0, y - r) * w + x];
+        }
+      }
+      return out;
+    }
+
+    function filterComponents(mask, w, h, minArea) {
+      const vis = new Uint8Array(w * h), out = new Uint8Array(w * h), q = new Int32Array(w * h);
+      for (let i = 0; i < w * h; i++) {
+        if (!mask[i] || vis[i]) continue;
+        let head = 0, tail = 0; vis[i] = 1; q[tail++] = i;
+        while (head < tail) {
+          const idx = q[head++], x = idx % w, y = (idx - x) / w;
+          for (const n of [x > 0 ? idx - 1 : -1, x < w - 1 ? idx + 1 : -1, y > 0 ? idx - w : -1, y < h - 1 ? idx + w : -1]) {
+            if (n !== -1 && mask[n] && !vis[n]) { vis[n] = 1; q[tail++] = n; }
+          }
+        }
+        if (tail >= minArea) for (let k = 0; k < tail; k++) out[q[k]] = 1;
+      }
+      return out;
+    }
+
+    function fillHoles(mask, w, h) {
+      const vis = new Uint8Array(w * h), q = new Int32Array(w * h);
+      let head = 0, tail = 0;
+      const push = idx => { if (!vis[idx] && !mask[idx]) { vis[idx] = 1; q[tail++] = idx; } };
+      for (let x = 0; x < w; x++) { push(x); push((h - 1) * w + x); }
+      for (let y = 0; y < h; y++) { push(y * w); push(y * w + (w - 1)); }
+      while (head < tail) {
+        const idx = q[head++], x = idx % w, y = (idx - x) / w;
+        if (x > 0) push(idx - 1); if (x < w - 1) push(idx + 1);
+        if (y > 0) push(idx - w); if (y < h - 1) push(idx + w);
+      }
+      return mask.map((v, i) => (v || !vis[i]) ? 1 : 0);
+    }
+
+    function extractContours(mask, w, h) {
+      const visited = new Set(), contours = [];
+      const isFg = (x, y) => x >= 0 && y >= 0 && x < w && y < h && mask[y * w + x] === 1;
+      const dx = [1, 0, -1, 0], dy = [0, 1, 0, -1];
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        if (!isFg(x, y) || isFg(x, y - 1) || visited.has(`${x},${y},0`)) continue;
+        let cx = x, cy = y, dir = 0, guard = 0; const pts = [];
+        while (guard++ < 300000) {
+          const k = `${cx},${cy},${dir}`; if (visited.has(k)) break; visited.add(k);
+          pts.push({ x: cx, y: cy }); cx += dx[dir]; cy += dy[dir];
+          const tr = (dir + 1) % 4, tl = (dir + 3) % 4;
+          const ok = d => d === 0 ? isFg(cx, cy) && !isFg(cx, cy - 1)
+            : d === 1 ? isFg(cx - 1, cy) && !isFg(cx, cy)
+            : d === 2 ? isFg(cx - 1, cy - 1) && !isFg(cx - 1, cy)
+            : isFg(cx, cy - 1) && !isFg(cx - 1, cy - 1);
+          dir = ok(tr) ? tr : ok(dir) ? dir : tl;
+          if (cx === x && cy === y && dir === 0) break;
+        }
+        if (pts.length >= 6) contours.push(pts);
+      }
+      return contours;
+    }
+
+    function rdpOpen(pts, eps) {
+      if (pts.length <= 2) return pts;
+      let maxD = 0, idx = -1;
+      const p0 = pts[0], p1 = pts[pts.length - 1], dx = p1.x - p0.x, dy = p1.y - p0.y, lenSq = dx * dx + dy * dy;
+      for (let i = 1; i < pts.length - 1; i++) {
+        const t = lenSq ? Math.max(0, Math.min(1, ((pts[i].x - p0.x) * dx + (pts[i].y - p0.y) * dy) / lenSq)) : 0;
+        const d = Math.hypot(pts[i].x - (p0.x + t * dx), pts[i].y - (p0.y + t * dy));
+        if (d > maxD) { maxD = d; idx = i; }
+      }
+      return maxD > eps ? [...rdpOpen(pts.slice(0, idx + 1), eps).slice(0, -1), ...rdpOpen(pts.slice(idx), eps)] : [p0, p1];
+    }
+
+    function rdpClosed(pts, eps) {
+      if (pts.length <= 4) return pts;
+      let idx = 0, maxD = 0;
+      for (let i = 1; i < pts.length; i++) {
+        const d = Math.hypot(pts[i].x - pts[0].x, pts[i].y - pts[0].y);
+        if (d > maxD) { maxD = d; idx = i; }
+      }
+      return [...rdpOpen(pts.slice(0, idx + 1), eps).slice(0, -1), ...rdpOpen(pts.slice(idx), eps)];
+    }
+
+    function contourToSmoothPath(pts, scale, svgW, svgH, cornerGuardDeg) {
+      if (pts.length < 3) return '';
+      const n = pts.length;
+      const cx = v => Math.max(0, Math.min(svgW, v * scale)).toFixed(2);
+      const cy = v => Math.max(0, Math.min(svgH, v * scale)).toFixed(2);
+      const isCorner = pts.map((p, i) => {
+        const a = pts[(i - 1 + n) % n], b = pts[(i + 1) % n];
+        const v1x = a.x - p.x, v1y = a.y - p.y, v2x = b.x - p.x, v2y = b.y - p.y;
+        const n1 = Math.hypot(v1x, v1y), n2 = Math.hypot(v2x, v2y);
+        if (n1 < 1e-6 || n2 < 1e-6) return false;
+        return (Math.acos(Math.max(-1, Math.min(1, (v1x * v2x + v1y * v2y) / (n1 * n2)))) * 180) / Math.PI < cornerGuardDeg;
+      });
+      const start = { x: (pts[n - 1].x + pts[0].x) * 0.5, y: (pts[n - 1].y + pts[0].y) * 0.5 };
+      let d = `M ${cx(start.x)} ${cy(start.y)}`;
+      for (let i = 0; i < n; i++) {
+        const curr = pts[i], next = pts[(i + 1) % n];
+        const end = { x: (curr.x + next.x) * 0.5, y: (curr.y + next.y) * 0.5 };
+        if (isCorner[i]) d += ` L ${cx(curr.x)} ${cy(curr.y)} L ${cx(end.x)} ${cy(end.y)}`;
+        else d += ` Q ${cx(curr.x)} ${cy(curr.y)} ${cx(end.x)} ${cy(end.y)}`;
+      }
+      return d + ' Z';
+    }
+
+    function warpAndTrace(item = getActiveItem(), renderToUI = true) {
+      if (!item || !item.image || item.corners.length !== 4) return;
+      const c = item.corners;
+      const s = item.settings;
+
+      const topW = Math.hypot(c[1].x - c[0].x, c[1].y - c[0].y);
+      const bottomW = Math.hypot(c[2].x - c[3].x, c[2].y - c[3].y);
+      const leftH = Math.hypot(c[3].x - c[0].x, c[3].y - c[0].y);
+      const rightH = Math.hypot(c[2].x - c[1].x, c[2].y - c[1].y);
+      let estimatedW = Math.max(100, Math.max(topW, bottomW));
+      let estimatedH = Math.max(100, Math.max(leftH, rightH));
+      const ratio = Math.min(1, MAX_WARP_DIM / Math.max(estimatedW, estimatedH));
+      const outW = Math.max(100, Math.round(estimatedW * ratio));
+      const outH = Math.max(100, Math.round(estimatedH * ratio));
+
+      const H = solveHomography(c, [{ x: 0, y: 0 }, { x: outW - 1, y: 0 }, { x: outW - 1, y: outH - 1 }, { x: 0, y: outH - 1 }]);
+      if (!H) return;
+
+      const srcTmp = document.createElement('canvas');
+      srcTmp.width = item.imgW; srcTmp.height = item.imgH;
+      const sctx = srcTmp.getContext('2d');
+      sctx.drawImage(item.image, 0, 0);
+      const sd = sctx.getImageData(0, 0, item.imgW, item.imgH).data;
+
+      const outData = new Uint8ClampedArray(outW * outH * 4);
+      for (let y = 0; y < outH; y++) for (let x = 0; x < outW; x++) {
+        const den = H[6] * x + H[7] * y + H[8];
+        if (Math.abs(den) < 1e-9) continue;
+        const sx = (H[0] * x + H[1] * y + H[2]) / den, sy = (H[3] * x + H[4] * y + H[5]) / den;
+        if (sx < 0 || sy < 0 || sx >= item.imgW - 1 || sy >= item.imgH - 1) continue;
+        const x0 = Math.floor(sx), y0 = Math.floor(sy), fx = sx - x0, fy = sy - y0;
+        const i00 = (y0 * item.imgW + x0) * 4, i10 = i00 + 4, i01 = ((y0 + 1) * item.imgW + x0) * 4, i11 = i01 + 4;
+        const di = (y * outW + x) * 4;
+        for (let ch = 0; ch < 3; ch++) outData[di + ch] = (1 - fx) * (1 - fy) * sd[i00 + ch] + fx * (1 - fy) * sd[i10 + ch] + (1 - fx) * fy * sd[i01 + ch] + fx * fy * sd[i11 + ch];
+        outData[di + 3] = 255;
+      }
+
+      const thresh = s.threshold;
+      const blurR = s.blur;
+      const smoothEps = s.smoothness;
+      const cornerGuard = s.cornerAngle;
+      const trim = s.edgeTrim;
+      const minArea = s.despeckle;
+
+      const gray = new Float32Array(outW * outH);
+      for (let i = 0; i < outW * outH; i++) gray[i] = 0.299 * outData[i * 4] + 0.587 * outData[i * 4 + 1] + 0.114 * outData[i * 4 + 2];
+      const blurred = boxBlurGray(gray, outW, outH, blurR);
+
+      let mask = new Uint8Array(outW * outH);
+      for (let y = 0; y < outH; y++) for (let x = 0; x < outW; x++) {
+        if (x < trim || y < trim || x >= outW - trim || y >= outH - trim) continue;
+        const fg = blurred[y * outW + x] < thresh ? 1 : 0;
+        mask[y * outW + x] = s.invert ? 1 - fg : fg;
+      }
+      if (minArea > 0) mask = filterComponents(mask, outW, outH, minArea);
+      if (s.fillHoles) mask = fillHoles(mask, outW, outH);
+
+      const targetHIn = Math.max(0.5, parseFloat(s.targetHeight) || 11.0);
+      const svgH = Math.round(targetHIn * DPI_UNITLESS);
+      const svgW = Math.round(svgH * (outW / outH));
+      const scale = svgH / outH;
+
+      let nodeTotal = 0;
+      const pathElements = extractContours(mask, outW, outH).map(cPts => {
+        const simp = rdpClosed(cPts, smoothEps); nodeTotal += simp.length;
+        const d = contourToSmoothPath(simp, scale, svgW, svgH, cornerGuard);
+        return d ? `  <path fill="#000000" d="${d}" />` : '';
+      }).filter(Boolean);
+
+      item.svgString = [
+        '<?xml version="1.0" encoding="UTF-8" standalone="no"?>',
+        `<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="${svgW}" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}">`,
+        ...pathElements,
+        '</svg>',
+      ].join('\n');
+
+      const widthIn = svgW / DPI_UNITLESS;
+      item.stats = { outW, outH, widthIn, targetHIn, svgW, svgH, pathCount: pathElements.length, nodeTotal };
+
+      if (renderToUI && item === getActiveItem()) {
+        el.warpedCanvas.width = outW; el.warpedCanvas.height = outH;
+        warpedCtx.putImageData(new ImageData(outData, outW, outH), 0, 0);
+
+        el.silhouetteCanvas.width = outW; el.silhouetteCanvas.height = outH;
+        const silImg = silCtx.createImageData(outW, outH);
+        for (let i = 0; i < outW * outH; i++) {
+          const v = mask[i] ? 0 : 255;
+          silImg.data[i * 4] = v; silImg.data[i * 4 + 1] = v; silImg.data[i * 4 + 2] = v; silImg.data[i * 4 + 3] = 255;
+        }
+        silCtx.putImageData(silImg, 0, 0);
+
+        el.croppedPxLabel.textContent = `${outW} × ${outH} px`;
+        el.silhouetteStatus.textContent = `${pathElements.length} paths`;
+        el.computedWidthLabel.textContent = widthIn.toFixed(2);
+        el.statCroppedPx.textContent = `${outW} × ${outH} px`;
+        el.statInches.textContent = `${widthIn.toFixed(2)} × ${targetHIn.toFixed(2)} in`;
+        el.statPaths.textContent = String(pathElements.length);
+        el.statNodes.textContent = String(nodeTotal);
+        el.exportDimsBadge.textContent = `${widthIn.toFixed(2)} × ${targetHIn.toFixed(2)} in (${svgW} × ${svgH} units @ 96 DPI)`;
+      }
+    }
+
+    [
+      [el.thresholdSlider, el.thresholdVal], [el.blurSlider, el.blurVal], [el.smoothnessSlider, el.smoothnessVal],
+      [el.cornerAngleSlider, el.cornerAngleVal], [el.edgeTrimSlider, el.edgeTrimVal], [el.despeckleSlider, el.despeckleVal],
+    ].forEach(([inp, lbl]) => inp.addEventListener('input', () => {
+      lbl.textContent = inp.value;
+      const item = getActiveItem();
+      if (item) {
+        item.settings = readSettingsFromUI();
+        scheduleWarp();
+      }
+    }));
+
+    [el.targetHeight, el.fillHolesCheck, el.invertCheck].forEach(c => c.addEventListener('input', () => {
+      const item = getActiveItem();
+      if (item) {
+        item.settings = readSettingsFromUI();
+        scheduleWarp();
+      }
+    }));
+
+    function createSvgFile(item) {
+      const blob = new Blob([item.svgString], { type: 'image/svg+xml;charset=utf-8' });
+      return new File([blob], `${item.fileName}-silhouette.svg`, {
+        type: 'image/svg+xml',
+        lastModified: Date.now()
+      });
+    }
+
+    function triggerSvgDownload(item) {
+      const blob = new Blob([item.svgString], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${item.fileName}-silhouette.svg`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    el.downloadSvgBtn.addEventListener('click', () => {
+      const item = getActiveItem();
+      if (!item) return;
+      if (!item.svgString) warpAndTrace(item, true);
+      if (!item.svgString) return;
+      triggerSvgDownload(item);
+      showToast(`Downloaded ${item.fileName}-silhouette.svg.`, 'success');
+    });
+
+    el.shareSvgBtn.addEventListener('click', async () => {
+      const item = getActiveItem();
+      if (!item) return;
+      if (!item.svgString) warpAndTrace(item, true);
+      if (!item.svgString) return;
+
+      const file = createSvgFile(item);
+      if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: `${item.fileName}-silhouette.svg`,
+            text: 'SVG silhouette'
+          });
+        } catch (error) {
+          // A user closing the native share sheet is not an application error.
+          if (error?.name !== 'AbortError') {
+            showToast('Sharing was unavailable. Downloading the SVG instead.', 'info');
+            triggerSvgDownload(item);
+          }
+        }
+      } else {
+        showToast('File sharing is not supported by this browser. Downloading the SVG instead.', 'info');
+        triggerSvgDownload(item);
+      }
+    });
+
+    el.downloadAllBtn.addEventListener('click', async () => {
+      if (!state.items.length || state.isBatchDownloading) return;
+      state.isBatchDownloading = true;
+      el.downloadAllBtn.disabled = true;
+
+      try {
+        let count = 0;
+        for (const item of state.items) {
+          if (!item.svgString) {
+            warpAndTrace(item, false);
+          }
+          if (item.svgString) {
+            triggerSvgDownload(item);
+            count++;
+            await new Promise(res => setTimeout(res, 220));
+          }
+        }
+        if (count > 0) {
+          showToast(`Downloaded ${count} SVG file${count === 1 ? '' : 's'}.`, 'success');
+        }
+      } finally {
+        state.isBatchDownloading = false;
+        el.downloadAllBtn.disabled = state.items.length === 0;
+      }
+    });
+
+    el.copySvgBtn.addEventListener('click', async () => {
+      const item = getActiveItem();
+      if (!item) return;
+      if (!item.svgString) warpAndTrace(item, true);
+      if (!item.svgString) return;
+      try {
+        await navigator.clipboard.writeText(item.svgString);
+        showToast('SVG markup copied to clipboard.', 'success');
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = item.svgString;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        showToast('SVG markup copied to clipboard.', 'success');
+      }
+    });
+  </script>
+</body>
+</html>
