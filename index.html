@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -38,6 +38,7 @@
         linear-gradient(-45deg, transparent 75%, #1e293b 75%);
     }
     input[type="range"] { accent-color: #0284c7; }
+    summary::-webkit-details-marker { display: none; }
     .queue-scroll::-webkit-scrollbar { height: 6px; }
     .queue-scroll::-webkit-scrollbar-track { background: transparent; }
     .queue-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 9999px; }
@@ -58,7 +59,7 @@
         </div>
         <div class="min-w-0">
           <h1 class="text-sm sm:text-base font-semibold tracking-tight truncate">Paper Crop &amp; Silhouette SVG Exporter</h1>
-          <p class="text-xs text-slate-500 dark:text-slate-400 truncate">100% client-side • Zero installs • 96 DPI unitless SVG for Fusion &amp; Inkscape</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 truncate">100% client-side • Zero installs • 96 DPI unitless SVG</p>
         </div>
       </div>
 
@@ -119,7 +120,7 @@
   </div>
 
 
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-4">
 
     <!-- Step 1 -->
     <section id="step1Section" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden transition-colors">
@@ -147,7 +148,7 @@
             </svg>
             Take Photos
           </button>
-          <input id="cameraInput" type="file" accept="image/*" capture="environment" class="hidden" />
+          <input id="cameraInput" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" class="hidden" />
           <button id="autoDetectBtn" type="button" disabled
             class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-sky-600 text-white hover:bg-sky-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
             Auto-Detect Paper
@@ -225,8 +226,9 @@
     </section>
 
     <!-- Step 2 -->
-    <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
-      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+    <section class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-none overflow-hidden">
+      <details class="group">
+      <summary class="list-none cursor-pointer px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/40">
         <div class="flex items-center gap-3">
           <span class="w-7 h-7 rounded-full bg-sky-600 text-white text-xs font-bold flex items-center justify-center">2</span>
           <div>
@@ -234,15 +236,14 @@
             <p class="text-xs text-slate-500 dark:text-slate-400">Live perspective-warped paper preview converted into a Potrace-style smoothed silhouette. Settings are saved per image.</p>
           </div>
         </div>
-        <button id="toggleWarpedView" type="button" disabled
+      </summary>
+	  <button id="toggleWarpedView" type="button" disabled
           class="px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
           View: Side-by-Side
-        </button>
-      </div>
-
-      <div class="p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div class="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4" id="previewGrid">
-          <div id="warpedCard" class="flex flex-col rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden bg-slate-50 dark:bg-slate-950">
+	  </button>
+      <div class="p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-8 grid grid-cols-1 sm:grid-cols-1 gap-4" id="previewGrid">
+          <div id="warpedCard" class="hidden flex flex-col rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden bg-slate-50 dark:bg-slate-950">
             <div class="px-3 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800 flex justify-between">
               <span>Cropped Paper (Warped)</span>
               <span id="croppedPxLabel" class="font-mono text-slate-400">—</span>
@@ -344,6 +345,7 @@
           </div>
         </div>
       </div>
+      </details>
     </section>
 
     <!-- Step 3 -->
@@ -361,10 +363,6 @@
           <span id="exportDimsBadge" class="text-xs font-mono px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
             — × — in (— × — units @ 96 DPI)
           </span>
-          <button id="copySvgBtn" type="button" disabled
-            class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
-            Copy SVG Code
-          </button>
           <button id="downloadSvgBtn" type="button" disabled
             class="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed shadow-sm transition-colors">
             Download SVG
@@ -377,10 +375,14 @@
             class="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg bg-sky-600 text-white hover:bg-sky-700 disabled:opacity-40 disabled:cursor-not-allowed shadow-sm transition-colors">
             Download All SVGs
           </button>
+          <button id="shareAllBtn" type="button" disabled
+            class="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg border border-sky-300 dark:border-sky-700 text-sky-700 dark:text-sky-300 bg-white dark:bg-slate-800 hover:bg-sky-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+            Share All SVGs
+          </button>
         </div>
       </div>
 
-      <div class="p-4 sm:p-5 grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div class="hidden p-4 sm:p-5 grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3">
           <p class="text-[11px] text-slate-500 dark:text-slate-400">Cropped Size</p>
           <p id="statCroppedPx" class="text-sm font-semibold font-mono mt-0.5">—</p>
@@ -421,7 +423,7 @@
       items: [],
       activeIndex: -1,
       draggingIdx: -1,
-      sideBySide: true,
+      sideBySide: false,
       dragCounter: 0,
       warpTimer: null,
       nextId: 1,
@@ -439,7 +441,7 @@
       'targetHeight', 'computedWidthLabel', 'thresholdSlider', 'thresholdVal', 'blurSlider',
       'blurVal', 'smoothnessSlider', 'smoothnessVal', 'cornerAngleSlider', 'cornerAngleVal',
       'edgeTrimSlider', 'edgeTrimVal', 'despeckleSlider', 'despeckleVal', 'fillHolesCheck',
-      'invertCheck', 'downloadSvgBtn', 'shareSvgBtn', 'downloadAllBtn', 'copySvgBtn', 'statCroppedPx',
+      'invertCheck', 'downloadSvgBtn', 'shareSvgBtn', 'downloadAllBtn', 'shareAllBtn', 'statCroppedPx',
       'statInches', 'statPaths', 'statNodes', 'exportDimsBadge'
     ].map(id => [id, document.getElementById(id)]));
 
@@ -463,6 +465,7 @@
     };
 
     el.themeToggle.addEventListener('click', () => document.documentElement.classList.toggle('dark'));
+    el.toggleWarpedView.textContent = 'View: Silhouette Only';
     el.toggleWarpedView.addEventListener('click', () => {
       state.sideBySide = !state.sideBySide;
       el.warpedCard.classList.toggle('hidden', !state.sideBySide);
@@ -775,7 +778,7 @@
 
       [
         el.autoDetectBtn, el.resetCornersBtn, el.removeCurrentBtn, el.clearAllBtn,
-        el.toggleWarpedView, el.downloadSvgBtn, el.shareSvgBtn, el.downloadAllBtn, el.copySvgBtn
+        el.toggleWarpedView, el.downloadSvgBtn, el.shareSvgBtn, el.downloadAllBtn, el.shareAllBtn
       ].forEach(b => b.disabled = !hasItems);
 
       el.prevImgBtn.disabled = !hasItems || state.activeIndex <= 0;
@@ -1472,6 +1475,34 @@
       }
     });
 
+    el.shareAllBtn.addEventListener('click', async () => {
+      if (!state.items.length || state.isBatchDownloading) return;
+
+      // Ensure every queued item has its latest SVG before creating the share payload.
+      for (const item of state.items) {
+        if (!item.svgString) warpAndTrace(item, false);
+      }
+      const files = state.items.filter(item => item.svgString).map(createSvgFile);
+      if (!files.length) {
+        showToast('No SVG files are available to share.', 'error');
+        return;
+      }
+
+      if (navigator.share && navigator.canShare && navigator.canShare({ files })) {
+        try {
+          await navigator.share({ files, title: 'Silhouette SVGs', text: `${files.length} SVG file${files.length === 1 ? '' : 's'}` });
+        } catch (error) {
+          if (error?.name !== 'AbortError') {
+            showToast('Sharing multiple files is unavailable. Downloading all SVGs instead.', 'info');
+            el.downloadAllBtn.click();
+          }
+        }
+      } else {
+        showToast('This browser cannot share multiple files. Downloading all SVGs instead.', 'info');
+        el.downloadAllBtn.click();
+      }
+    });
+
     el.downloadAllBtn.addEventListener('click', async () => {
       if (!state.items.length || state.isBatchDownloading) return;
       state.isBatchDownloading = true;
@@ -1498,24 +1529,7 @@
       }
     });
 
-    el.copySvgBtn.addEventListener('click', async () => {
-      const item = getActiveItem();
-      if (!item) return;
-      if (!item.svgString) warpAndTrace(item, true);
-      if (!item.svgString) return;
-      try {
-        await navigator.clipboard.writeText(item.svgString);
-        showToast('SVG markup copied to clipboard.', 'success');
-      } catch {
-        const ta = document.createElement('textarea');
-        ta.value = item.svgString;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        ta.remove();
-        showToast('SVG markup copied to clipboard.', 'success');
-      }
-    });
+
   </script>
 </body>
 </html>
