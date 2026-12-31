@@ -891,6 +891,152 @@
     const warpedCtx = el.warpedCanvas.getContext('2d', { willReadFrequently: true });
     const silCtx = el.silhouetteCanvas.getContext('2d');
 
+
+    // IndexedDB persistence so leaving to Files/Downloads or tab eviction doesn't wipe work
+    const IDB_NAME = 'paper_crop_svg_db_v1';
+    const IDB_STORE = 'session';
+    let saveTimer = null;
+    let isHydrating = false;
+
+    function openSessionDb() {
+      return new Promise((resolve, reject) => {
+        if (typeof indexedDB === 'undefined') return reject(new Error('IndexedDB unavailable'));
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function persistSessionNow() {
+      if (isHydrating) return;
+      try {
+        const db = await openSessionDb();
+        const records = [];
+        for (const item of state.items) {
+          let blob = item.sourceBlob || null;
+          if (!blob && item.objectUrl) {
+            try {
+              const resp = await fetch(item.objectUrl);
+              blob = await resp.blob();
+            } catch {
+              blob = null;
+            }
+          }
+          if (!blob) continue;
+          records.push({
+            id: item.id,
+            fileName: item.fileName,
+            originalName: item.originalName,
+            imgW: item.imgW,
+            imgH: item.imgH,
+            corners: item.corners,
+            settings: item.settings,
+            blob,
+          });
+        }
+
+        const payload = {
+          activeIndex: state.activeIndex,
+          nextId: state.nextId,
+          items: records,
+          savedAt: Date.now(),
+        };
+
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).put(payload, 'current');
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch {
+        // Ignore storage quota/private-mode errors silently
+      }
+    }
+
+    function schedulePersistSession() {
+      if (isHydrating) return;
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => { persistSessionNow(); }, 250);
+    }
+
+    async function clearPersistedSession() {
+      clearTimeout(saveTimer);
+      try {
+        const db = await openSessionDb();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).delete('current');
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch {
+        // Ignore
+      }
+    }
+
+    async function restorePersistedSession() {
+      try {
+        const db = await openSessionDb();
+        const payload = await new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, 'readonly');
+          const req = tx.objectStore(IDB_STORE).get('current');
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => reject(req.error);
+        });
+        if (!payload || !Array.isArray(payload.items) || !payload.items.length) return;
+
+        isHydrating = true;
+        const restored = [];
+        for (const rec of payload.items) {
+          if (!rec?.blob) continue;
+          const url = URL.createObjectURL(rec.blob);
+          const img = await new Promise(resolve => {
+            const im = new Image();
+            im.onload = () => resolve(im);
+            im.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+            im.src = url;
+          });
+          if (!img) continue;
+          restored.push({
+            id: rec.id || state.nextId++,
+            fileName: rec.fileName || 'paper-silhouette',
+            originalName: rec.originalName || 'paper-silhouette',
+            objectUrl: url,
+            sourceBlob: rec.blob,
+            image: img,
+            imgW: rec.imgW || img.naturalWidth,
+            imgH: rec.imgH || img.naturalHeight,
+            corners: Array.isArray(rec.corners) && rec.corners.length === 4
+              ? rec.corners
+              : defaultCornersFor(img.naturalWidth, img.naturalHeight),
+            settings: { ...DEFAULT_SETTINGS, ...(rec.settings || {}) },
+            svgString: '',
+            stats: null,
+          });
+        }
+
+        if (!restored.length) {
+          isHydrating = false;
+          return;
+        }
+
+        state.items = restored;
+        state.nextId = Math.max(payload.nextId || 1, ...restored.map(i => (i.id || 0) + 1));
+        const idx = Math.max(0, Math.min(payload.activeIndex ?? 0, restored.length - 1));
+        isHydrating = false;
+        selectItem(idx);
+        showToast(`Restored ${restored.length} photo${restored.length === 1 ? '' : 's'} from your previous session.`, 'info');
+      } catch {
+        isHydrating = false;
+      }
+    }
+
     const getActiveItem = () => (state.activeIndex >= 0 && state.activeIndex < state.items.length)
       ? state.items[state.activeIndex]
       : null;
@@ -1171,6 +1317,7 @@
             fileName: (file.name || 'paper-silhouette').replace(/\.[^/.]+$/, ''),
             originalName: file.name || 'paper-silhouette',
             objectUrl: url,
+            sourceBlob: file,
             image: img,
             imgW: img.naturalWidth,
             imgH: img.naturalHeight,
@@ -1211,6 +1358,7 @@
 
       updateControlsEnabled();
       renderQueue();
+      schedulePersistSession();
       showToast(
         valid.length === 1
           ? `Added "${valid[0].originalName}" to queue.`
@@ -1364,6 +1512,7 @@
         state.activeIndex = Math.min(idx, state.items.length - 1);
       }
       selectItem(state.activeIndex);
+      schedulePersistSession();
     }
 
     el.prevImgBtn.addEventListener('click', () => {
@@ -1383,6 +1532,7 @@
       updateControlsEnabled();
       renderQueue();
       resetStatsUI();
+      clearPersistedSession();
     });
 
     function defaultCornersFor(imgW, imgH) {
@@ -1579,7 +1729,7 @@
         state.draggingIdx = -1;
         if (e && el.cropCanvas.hasPointerCapture(e.pointerId)) el.cropCanvas.releasePointerCapture(e.pointerId);
         drawCropOverlay();
-        if (item) warpAndTrace(item, true);
+        if (item) { warpAndTrace(item, true); schedulePersistSession(); }
       }
     };
     el.cropCanvas.addEventListener('pointerup', endDrag);
@@ -1851,6 +2001,7 @@
       if (item) {
         item.settings = readSettingsFromUI();
         scheduleWarp();
+        schedulePersistSession();
       }
     }));
 
@@ -1859,6 +2010,7 @@
       if (item) {
         item.settings = readSettingsFromUI();
         scheduleWarp();
+        schedulePersistSession();
       }
     }));
 
@@ -2103,32 +2255,70 @@
       setTimeout(() => URL.revokeObjectURL(url), 1500);
     }
 
+    function buildDeduplicatedSvgFiles() {
+      const usedNames = new Map();
+      const files = [];
+
+      for (const item of state.items) {
+        if (!item.svgString) warpAndTrace(item, false);
+        if (!item.svgString) continue;
+        const base = (item.fileName || 'paper-silhouette').replace(/[^a-zA-Z0-9_-]+/g, '-') || 'paper-silhouette';
+        const seen = usedNames.get(base) || 0;
+        usedNames.set(base, seen + 1);
+        const finalName = seen === 0 ? `${base}-silhouette.svg` : `${base}-${seen + 1}-silhouette.svg`;
+        const blob = new Blob([item.svgString], { type: 'image/svg+xml;charset=utf-8' });
+        files.push(new File([blob], finalName, { type: 'image/svg+xml', lastModified: Date.now() }));
+      }
+      return files;
+    }
+
     el.shareAllBtn.addEventListener('click', async () => {
       if (!state.items.length || state.isBatchDownloading) return;
-      const archive = await createZipArchive('paper-silhouettes-svg.zip');
-      if (!archive) {
-        showToast('No SVG files are available to zip and share.', 'error');
+      const svgFiles = buildDeduplicatedSvgFiles();
+      if (!svgFiles.length) {
+        showToast('No SVG silhouettes are ready to share yet. Check your crop corners and try again.', 'error');
         return;
       }
 
-      const canShareZip = !!(navigator.share && navigator.canShare && navigator.canShare({ files: [archive.file] }));
-      if (canShareZip) {
-        try {
-          await navigator.share({
-            files: [archive.file],
-            title: archive.file.name,
-            text: `${archive.count} SVG silhouette${archive.count === 1 ? '' : 's'} in ${archive.folderName}/`
-          });
-          showToast(`Shared ${archive.file.name} (${archive.count} SVGs).`, 'success');
-          return;
-        } catch (error) {
-          if (error?.name === 'AbortError') return;
-          showToast('ZIP sharing was unavailable. Downloading the ZIP instead.', 'info');
-        }
-      } else {
-        showToast('This browser does not support sharing ZIP files. Downloading the ZIP instead.', 'info');
+      const hasShareApi = typeof navigator.share === 'function';
+      const hasCanShare = typeof navigator.canShare === 'function';
+
+      if (!hasShareApi) {
+        showToast(
+          `Web Share isn't available in this browser. Use Download All SVGs for a ZIP or Share SVG on each item.`,
+          'info'
+        );
+        return;
       }
-      triggerBlobDownload(archive.blob, archive.file.name);
+
+      if (hasCanShare && !navigator.canShare({ files: svgFiles })) {
+        showToast(
+          `Android/this browser blocked multi-file SVG sharing (${svgFiles.length} files). Use Share SVG on each item or Download All SVGs for a ZIP.`,
+          'info'
+        );
+        return;
+      }
+
+      try {
+        await navigator.share({
+          files: svgFiles,
+          title: svgFiles.length === 1 ? svgFiles[0].name : `Paper Silhouettes (${svgFiles.length} SVGs)`,
+          text: `${svgFiles.length} SVG silhouette${svgFiles.length === 1 ? '' : 's'}`
+        });
+        showToast(
+          `Shared ${svgFiles.length} SVG silhouette${svgFiles.length === 1 ? '' : 's'} directly.`,
+          'success'
+        );
+      } catch (error) {
+        if (error?.name === 'AbortError') return;
+        const reason = error?.name === 'NotAllowedError'
+          ? 'permission or share-sheet policy'
+          : 'a browser/target restriction';
+        showToast(
+          `Couldn't share ${svgFiles.length} SVGs together (${reason}). Try Share SVG on each item or Download All SVGs for a ZIP.`,
+          'info'
+        );
+      }
     });
 
     el.downloadAllBtn.addEventListener('click', async () => {
@@ -2149,6 +2339,13 @@
         el.downloadAllBtn.disabled = state.items.length === 0;
       }
     });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') persistSessionNow();
+    });
+    window.addEventListener('pagehide', () => { persistSessionNow(); });
+    window.addEventListener('DOMContentLoaded', () => { restorePersistedSession(); });
+
   </script>
   <script>
     if ('serviceWorker' in navigator) {
