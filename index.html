@@ -436,6 +436,57 @@
     .icon-moon { display: block; }
     [data-bs-theme="dark"] .icon-sun { display: block; }
     [data-bs-theme="dark"] .icon-moon { display: none; }
+
+    html, body {
+      overflow-x: hidden;
+      max-width: 100%;
+    }
+
+    .app-header,
+    .app-card,
+    .app-card-header,
+    .app-subcard,
+    main.container-xl {
+      max-width: 100%;
+      min-width: 0;
+    }
+
+    .app-header > .container-xl {
+      min-width: 0;
+      width: 100%;
+    }
+
+    #exportDimsBadge {
+      max-width: 100%;
+      white-space: normal;
+      text-align: left;
+      overflow-wrap: anywhere;
+    }
+
+    @media (max-width: 575.98px) {
+      .app-header .container-xl {
+        gap: 0.5rem !important;
+        padding-left: 0.75rem !important;
+        padding-right: 0.75rem !important;
+      }
+      .app-header h1 {
+        font-size: 0.9375rem !important;
+      }
+      .app-card-header {
+        padding: 0.875rem 1rem;
+      }
+      .app-card-header .btn-sm,
+      .app-card-header label.btn-sm {
+        flex: 1 1 auto;
+      }
+      .toast-stack {
+        left: 0.75rem;
+        right: 0.75rem;
+        width: auto;
+        max-width: none;
+      }
+    }
+
   </style>
 </head>
 <body class="d-flex flex-column">
@@ -751,7 +802,7 @@
           </div>
         </div>
 
-        <div class="d-flex flex-wrap align-items-center gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-2 mw-100" style="min-width: 0;">
           <span id="exportDimsBadge" class="badge font-monospace px-2 py-2 fw-normal"
                 style="background-color: var(--app-bg); color: var(--app-text-muted); border: 1px solid var(--app-border); font-size: 0.75rem;">
             &mdash; &times; &mdash; in (&mdash; &times; &mdash; units @ 96 DPI)
@@ -2098,11 +2149,11 @@
     });
   </script>
   <script>
-	if ('serviceWorker' in navigator) {
-	    window.addEventListener('load', () => {
-	    navigator.serviceWorker.register('./sw.js').catch(() => {});
-	  });
-	}
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
   </script>
 </body>
 </html>
