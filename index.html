@@ -85,6 +85,40 @@
 
 
 
+  <!-- Continuous multi-photo camera session -->
+  <div id="cameraModal" class="hidden fixed inset-0 z-[60] bg-slate-950/90 p-3 sm:p-6">
+    <div class="mx-auto flex h-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 text-white shadow-2xl">
+      <div class="flex items-center justify-between gap-3 border-b border-slate-700 px-4 py-3">
+        <div>
+          <h2 class="text-sm font-semibold">Take Photos</h2>
+          <p id="cameraStatus" class="text-xs text-slate-400">Captures stay here until you add them.</p>
+        </div>
+        <button id="cameraCloseBtn" type="button" class="rounded-lg px-3 py-2 text-xs text-slate-300 hover:bg-slate-800">Close</button>
+      </div>
+      <div class="relative flex min-h-0 flex-1 items-center justify-center bg-black">
+        <video id="cameraVideo" class="max-h-full w-full object-contain" autoplay playsinline muted></video>
+        <div id="cameraUnavailable" class="hidden px-6 text-center text-sm text-slate-300">
+          Camera access is unavailable. Allow camera permission and use HTTPS (or localhost), then try again.
+        </div>
+      </div>
+      <div class="border-t border-slate-700 p-3 sm:p-4">
+        <div class="mb-3 flex items-center justify-between gap-2">
+          <p class="text-xs font-medium text-slate-300">Captured photos <span id="cameraCount">0</span></p>
+          <p id="cameraRetakeHint" class="text-[11px] text-amber-300"></p>
+        </div>
+        <div id="cameraThumbs" class="mb-3 flex min-h-0 gap-2 overflow-x-auto pb-2"></div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <button id="cameraCancelRetakeBtn" type="button" class="hidden rounded-lg border border-amber-500/60 px-3 py-2 text-xs text-amber-200">Cancel retake</button>
+          <div class="ml-auto flex flex-wrap items-center gap-2">
+            <button id="cameraCaptureBtn" type="button" class="rounded-xl bg-sky-600 px-5 py-3 text-sm font-semibold hover:bg-sky-500 disabled:opacity-40">Capture</button>
+            <button id="cameraAddBtn" type="button" disabled class="rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold hover:bg-emerald-500 disabled:opacity-40">Add Photos (0)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
     <!-- Step 1 -->
@@ -113,7 +147,7 @@
             </svg>
             Take Photos
           </button>
-          <input id="cameraInput" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" class="hidden" />
+          <input id="cameraInput" type="file" accept="image/*" capture="environment" class="hidden" />
           <button id="autoDetectBtn" type="button" disabled
             class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-sky-600 text-white hover:bg-sky-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
             Auto-Detect Paper
@@ -396,6 +430,8 @@
 
     const el = Object.fromEntries([
        'themeToggle', 'toastContainer', 'step1Section', 'fileInput', 'cameraInput', 'takePhotoBtn', 'dropzone', 'cropArea',
+      'cameraModal', 'cameraStatus', 'cameraCloseBtn', 'cameraVideo', 'cameraUnavailable', 'cameraCount',
+      'cameraRetakeHint', 'cameraThumbs', 'cameraCancelRetakeBtn', 'cameraCaptureBtn', 'cameraAddBtn',
       'queuePanel', 'queueCountBadge', 'prevImgBtn', 'nextImgBtn', 'thumbnailStrip',
       'cropContainer', 'cropDropOverlay', 'cropCanvas', 'sourceInfo', 'autoDetectBtn',
       'resetCornersBtn', 'removeCurrentBtn', 'clearAllBtn', 'warpedCanvas', 'silhouetteCanvas',
@@ -481,16 +517,186 @@
       e.target.value = '';
     });
 
-    // Use the device's native camera interface rather than an in-page video preview.
-    // This lets mobile devices provide their normal camera controls, including zoom.
-    // Each capture is sent through the same intake path as uploaded and dropped images.
-    el.takePhotoBtn.addEventListener('click', () => el.cameraInput.click());
-    el.cameraInput.addEventListener('change', e => {
-      if (e.target.files?.length) {
-        handleFiles(e.target.files);
+    // Mobile devices use their native camera app, which provides the camera's own zoom and controls.
+    // Desktop browsers use the in-page webcam fallback because capture=environment is not supported consistently there.
+    function isMobileCameraDevice() {
+      const ua = navigator.userAgent || '';
+      return navigator.userAgentData?.mobile === true
+        || /Android|iPhone|iPad|iPod/i.test(ua)
+        || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+    }
+
+    el.takePhotoBtn.addEventListener('click', () => {
+      if (isMobileCameraDevice()) {
+        el.cameraInput.click();
+      } else {
+        openCameraSession();
       }
-      // Clear the input so the same file can be selected again if needed.
+    });
+    el.cameraInput.addEventListener('change', e => {
+      if (e.target.files?.length) handleFiles(e.target.files);
       e.target.value = '';
+    });
+
+    const cameraSession = { stream: null, captures: [], retakeIndex: -1 };
+
+    function stopCameraSession() {
+      if (cameraSession.stream) {
+        cameraSession.stream.getTracks().forEach(track => track.stop());
+        cameraSession.stream = null;
+      }
+      el.cameraVideo.srcObject = null;
+    }
+
+    function renderCameraCaptures() {
+      el.cameraThumbs.replaceChildren();
+      el.cameraCount.textContent = String(cameraSession.captures.length);
+      el.cameraAddBtn.textContent = `Add Photos (${cameraSession.captures.length})`;
+      el.cameraAddBtn.disabled = cameraSession.captures.length === 0;
+      const retaking = cameraSession.retakeIndex >= 0;
+      el.cameraRetakeHint.textContent = retaking
+        ? `Next capture replaces photo ${cameraSession.retakeIndex + 1}.`
+        : 'Select Retake on any thumbnail to replace that photo.';
+      el.cameraCancelRetakeBtn.classList.toggle('hidden', !retaking);
+
+      cameraSession.captures.forEach((capture, index) => {
+        const card = document.createElement('div');
+        card.className = `relative w-24 shrink-0 overflow-hidden rounded-lg border ${retaking && cameraSession.retakeIndex === index ? 'border-amber-400 ring-2 ring-amber-400/40' : 'border-slate-700'} bg-slate-800`;
+        const img = document.createElement('img');
+        img.src = capture.url;
+        img.alt = `Captured photo ${index + 1}`;
+        img.className = 'h-16 w-full object-cover';
+        const caption = document.createElement('div');
+        caption.className = 'px-1.5 pt-1 text-[10px] text-slate-300';
+        caption.textContent = `Photo ${index + 1}`;
+        const actions = document.createElement('div');
+        actions.className = 'flex gap-1 p-1';
+        const retake = document.createElement('button');
+        retake.type = 'button';
+        retake.textContent = 'Retake';
+        retake.className = 'flex-1 rounded bg-slate-700 px-1 py-1 text-[10px] hover:bg-slate-600';
+        retake.addEventListener('click', () => {
+          cameraSession.retakeIndex = index;
+          renderCameraCaptures();
+        });
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.textContent = '×';
+        remove.title = 'Remove photo';
+        remove.className = 'rounded bg-slate-700 px-2 py-1 text-[10px] hover:bg-rose-700';
+        remove.addEventListener('click', () => {
+          URL.revokeObjectURL(capture.url);
+          cameraSession.captures.splice(index, 1);
+          if (cameraSession.retakeIndex === index) cameraSession.retakeIndex = -1;
+          else if (cameraSession.retakeIndex > index) cameraSession.retakeIndex--;
+          renderCameraCaptures();
+        });
+        actions.append(retake, remove);
+        card.append(img, caption, actions);
+        el.cameraThumbs.append(card);
+      });
+    }
+
+    async function openCameraSession() {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        showToast('Live camera capture is not available in this browser. Use Add Photos instead.', 'error');
+        return;
+      }
+      cameraSession.captures.forEach(c => URL.revokeObjectURL(c.url));
+      cameraSession.captures = [];
+      cameraSession.retakeIndex = -1;
+      renderCameraCaptures();
+      el.cameraModal.classList.remove('hidden');
+      el.cameraUnavailable.classList.add('hidden');
+      el.cameraVideo.classList.remove('hidden');
+      el.cameraCaptureBtn.disabled = true;
+      el.cameraStatus.textContent = 'Starting camera…';
+      try {
+        cameraSession.stream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+        });
+        el.cameraVideo.srcObject = cameraSession.stream;
+        await el.cameraVideo.play();
+        el.cameraCaptureBtn.disabled = false;
+        el.cameraStatus.textContent = 'Camera ready. Capture as many photos as you need.';
+      } catch (error) {
+        stopCameraSession();
+        el.cameraVideo.classList.add('hidden');
+        el.cameraUnavailable.classList.remove('hidden');
+        el.cameraStatus.textContent = 'Could not start the camera.';
+        showToast(error?.name === 'NotAllowedError'
+          ? 'Camera permission was denied. Allow camera access in your browser settings.'
+          : 'Could not access the camera. Check browser permissions and try again.', 'error');
+      }
+    }
+
+    el.takePhotoBtn.addEventListener('click', openCameraSession);
+    el.cameraCaptureBtn.addEventListener('click', () => {
+      const video = el.cameraVideo;
+      if (!cameraSession.stream || !video.videoWidth || !video.videoHeight) return;
+      const canvas = document.createElement('canvas');
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob(blob => {
+        if (!blob) {
+          showToast('Could not capture that photo. Please try again.', 'error');
+          return;
+        }
+        const url = URL.createObjectURL(blob);
+        const capture = { blob, url };
+        if (cameraSession.retakeIndex >= 0) {
+          const index = cameraSession.retakeIndex;
+          URL.revokeObjectURL(cameraSession.captures[index].url);
+          cameraSession.captures[index] = capture;
+          cameraSession.retakeIndex = -1;
+        } else {
+          cameraSession.captures.push(capture);
+        }
+        renderCameraCaptures();
+      }, 'image/jpeg', 0.94);
+    });
+    el.cameraCancelRetakeBtn.addEventListener('click', () => {
+      cameraSession.retakeIndex = -1;
+      renderCameraCaptures();
+    });
+    function discardCameraCaptures() {
+      cameraSession.captures.forEach(c => URL.revokeObjectURL(c.url));
+      cameraSession.captures = [];
+      cameraSession.retakeIndex = -1;
+      renderCameraCaptures();
+    }
+
+    el.cameraCloseBtn.addEventListener('click', () => {
+      stopCameraSession();
+      discardCameraCaptures();
+      el.cameraModal.classList.add('hidden');
+    });
+    el.cameraAddBtn.addEventListener('click', async () => {
+      const files = cameraSession.captures.map((capture, index) =>
+        new File([capture.blob], `camera-photo-${Date.now()}-${index + 1}.jpg`, { type: 'image/jpeg' }));
+      stopCameraSession();
+      el.cameraModal.classList.add('hidden');
+      cameraSession.captures.forEach(c => URL.revokeObjectURL(c.url));
+      cameraSession.captures = [];
+      cameraSession.retakeIndex = -1;
+      renderCameraCaptures();
+      await handleFiles(files);
+    });
+    el.cameraModal.addEventListener('click', event => {
+      if (event.target === el.cameraModal) {
+        stopCameraSession();
+        discardCameraCaptures();
+        el.cameraModal.classList.add('hidden');
+      }
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !el.cameraModal.classList.contains('hidden')) {
+        stopCameraSession();
+        discardCameraCaptures();
+        el.cameraModal.classList.add('hidden');
+      }
     });
 
     function loadSingleFile(file) {
